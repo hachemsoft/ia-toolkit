@@ -4,7 +4,7 @@ Every real run calls the model once per case and is billed by the provider: it n
 AI_KIT_NO_LIVE=1 refuses it. Without a model: --dry-run lists the cases and checks their preconditions;
 --stand-in PATH replays them against a stand-in executable (tests of the runner itself).
 
-Usage: python3 evals/run.py [--home DIR | --config LABEL=HOME ...] [--repeat N] [--seed S] [--corpus NAME] [--fixtures DIR] [--cases evals/cases] [--only name] [--dry-run] [--report path.json] [--baseline]
+Usage: python3 evals/run.py [--home DIR | --config LABEL=HOME ...] [--repeat N] [--seed S] [--corpus NAME] [--fixtures DIR] [--usage] [--cases evals/cases] [--only name] [--dry-run] [--report path.json] [--baseline]
        [--cli gemini|agy|codex|claude] [--model NAME] [--approval-mode MODE] [--timeout S] [--retries N] [--confirm-paid-run | --stand-in PATH]
 Each case is a JSON file: {"name", "prompt", "corpus" ("natural": a request in plain words, never a command, no requires; "command": a kit command,
 skipped in a --config home without the kit; "regression" by default), "cwd" (fixture relative to evals/fixtures or --fixtures, optional), "subdir" (launch subfolder, optional),
@@ -153,8 +153,13 @@ TOKENS = re.compile(r'tokens used\s*\n?\s*(\d[\d\s\u202f\u00a0,.]*)', re.I)
 
 
 def tokens_used(output):
-    """The token count a CLI prints at the end of a call (Codex: "tokens used" on stderr), or None. Read on the whole
-    output of one turn, before the report cuts it to 12,000 characters."""
+    """The token count of one call, or None: the total of the usage record when the runner kept one (--usage), else the
+    figure a CLI prints at its end (Codex: "tokens used" on stderr). Read on the whole output of one turn, before the
+    report cuts it to 12,000 characters."""
+    record = usage_of(output)
+    if record is not None or USAGE_MARK in output:
+        total = (record or {}).get('total_tokens')
+        return total if isinstance(total, int) and not isinstance(total, bool) else None
     found = TOKENS.findall(output)
     digits = ''.join(ch for ch in found[-1] if ch.isdigit()) if found else ''
     return int(digits) if digits else None
@@ -401,9 +406,9 @@ def kept_output(output, limit=12000):
     half = limit // 2
     return output[:half] + '\n[... ' + str(len(output) - 2 * half) + ' characters cut ...]\n' + output[-half:]
 
-def cli_command(cli, executable, case, timeout, model, approval_mode, prompt=None, resume=False):
+def cli_command(cli, executable, case, timeout, model, approval_mode, prompt=None, resume=False, usage=False):
     """The command line of one turn. prompt: a later turn's text (default: the case's); resume: continue the previous
-    turn's session (claude -c, codex exec resume --last)."""
+    turn's session (claude -c, codex exec resume --last); usage: ask for the structured output that holds the tokens (agy)."""
     policy = ROOT / 'evals' / 'policy.toml'
     prompt = case['prompt'] if prompt is None else prompt
     if cli == 'codex':
@@ -434,12 +439,12 @@ def cli_command(cli, executable, case, timeout, model, approval_mode, prompt=Non
         # Antigravity: print mode refuses every shell command the person has not approved word for word, and drops the whole
         # answer; --sandbox ("terminal restrictions") lets them run, the plan mode does not (agy 1.5.14). agy may then write
         # in the case's temporary copy; what the sandbox blocks outside it is not verified.
-        return [executable, '-p', prompt, '--sandbox', '--print-timeout', str(timeout) + 's'] + (['--model', model] if model else [])
+        return [executable, '-p', prompt, '--sandbox', '--print-timeout', str(timeout) + 's'] + (['--output-format', 'json'] if usage else []) + (['--model', model] if model else [])
     # Default approval mode: in non-interactive mode, tools that ask for confirmation (write, shell) are refused, but
     # activate_skill stays available. Plan mode blocks skill activation in Gemini 0.65 and would skew the evaluation.
     return [executable, '--approval-mode', approval_mode, '--skip-trust', '--policy', str(policy)] + (['-m', model] if model else []) + ['-p', prompt]
 
-def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemini', executable=None, stand_in=False, fixtures=None):
+def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemini', executable=None, stand_in=False, fixtures=None, usage=False):
     """Runs the case's turns in one temporary copy. Returns the output of every turn, the failures of the first turn that
     failed (later turns are not sent) and the number of turns run."""
     fixture = case.get('cwd')
@@ -484,10 +489,10 @@ def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemi
             turn_cli = turn.get('cli', previous_cli)
             resume = not turn.get('new_session') and turn_cli == previous_cli
             # --model names a model of the CLI the run was started with: another CLI keeps its own default.
-            command = cli_command(turn_cli, executables[turn_cli], case, timeout, model if turn_cli == cli else None, approval_mode, turn['prompt'], resume=resume)
+            command = cli_command(turn_cli, executables[turn_cli], case, timeout, model if turn_cli == cli else None, approval_mode, turn['prompt'], resume=resume, usage=usage and turn_cli in USAGE_SOURCES)
             previous_cli = turn_cli
             tree = tree_state(cwd) if 'changed_only' in turn['expect'] else None
-            output, failures = run_turn(command, run_dir, env, timeout, turn_cli, turn['expect'])
+            output, failures = run_turn(command, run_dir, env, timeout, turn_cli, turn['expect'], **({'usage': True} if usage and turn_cli in USAGE_SOURCES else {}))
             if not (failures and failures[0].startswith('ERROR')):
                 failures = failures + file_failures(cwd, turn['expect'], before, tree, run_dir)
                 failures.sort(key=lambda failure: not failure.startswith('ERROR'))  # a check that could not start is infrastructure
@@ -499,8 +504,48 @@ def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemi
         return '\n'.join(outputs), [], len(turns)
 
 
-def run_turn(command, run_dir, env, timeout, cli, expect):
-    """One call to the CLI: its output and what fails in its answer (an ERROR first when the infrastructure failed)."""
+USAGE_SOURCES = {'agy': 'agy --output-format json'}  # the CLIs whose structured output was read on a real answer
+USAGE_MARK = '\n--- usage ---\n'
+
+
+def structured_answer(stdout):
+    """The answer and the usage record of a structured output (agy 1.5.14: one JSON object with status, response and
+    usage). Returns (answer, usage, error): an output of another shape is an error, never read as an answer."""
+    try:
+        data = json.loads(stdout)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or not isinstance(data.get('response'), str) or 'status' not in data:
+        return None, None, 'the CLI did not print the structured answer --usage asks for: not a behaviour result'
+    if data['status'] != 'SUCCESS':
+        return None, None, 'the CLI ended the turn with status ' + str(data['status']) + ': not a behaviour result'
+    return data['response'], data['usage'] if isinstance(data.get('usage'), dict) else None, None
+
+
+def usage_of(output):
+    """The usage record the runner kept at the end of one turn's output, or None."""
+    if USAGE_MARK not in output:
+        return None
+    try:
+        record = json.loads(output.rsplit(USAGE_MARK, 1)[1])
+    except ValueError:
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def case_usage(output):
+    """The usage record of a case: the sum of its turns, key by key; None as soon as one turn has none."""
+    records = [usage_of(turn) for turn in (turn_outputs(output) or [output])]
+    if None in records:
+        return None
+    keys = [key for record in records for key in record]
+    return {key: sum(record[key] for record in records) for key in dict.fromkeys(keys)
+            if all(isinstance(record.get(key), int) and not isinstance(record.get(key), bool) for record in records)}
+
+
+def run_turn(command, run_dir, env, timeout, cli, expect, usage=False):
+    """One call to the CLI: its output and what fails in its answer (an ERROR first when the infrastructure failed).
+    usage: the CLI was asked for its structured output; the answer is taken out of it and judged as in plain mode."""
     try:
         proc = run_timed(command, timeout, cwd=run_dir, text=True, encoding='utf-8', env=env, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired as exc:
@@ -517,6 +562,11 @@ def run_turn(command, run_dir, env, timeout, cli, expect):
     if proc.returncode != 0:
         # A CLI that failed did not answer: its output is not judged, whatever it contains.
         return output, ['ERROR ' + cli + ' exited with code ' + str(proc.returncode) + ': execution failure, not a behaviour result']
+    if usage:
+        answer, record, problem = structured_answer(proc.stdout)
+        if problem:
+            return output, ['ERROR ' + problem]
+        return answer + '\n--- stderr ---\n' + proc.stderr + (USAGE_MARK + json.dumps(record) if record is not None else ''), check(answer, expect)
     return output, check(proc.stdout, expect)
 
 def version_of(executable):
@@ -567,6 +617,7 @@ def main(argv=None):
     parser.add_argument('--retries', type=int, default=0, help='extra attempts on an infrastructure error, at most ' + str(MAX_RETRIES) + ' (each one is billed)')
     parser.add_argument('--report', type=Path)
     parser.add_argument('--baseline', action='store_true', help='measure the CLI without the kit: --home must hold no kit; every case runs, preconditions ignored; compare with evals/compare.py')
+    parser.add_argument('--usage', action='store_true', help='read the tokens and their split from the structured output of the CLI (' + ', '.join(USAGE_SOURCES) + ' only: the others were not read on a real answer)')
     parser.add_argument('--model', help='model to force (for example gemini-2.5-flash on Vertex)')
     parser.add_argument('--approval-mode', default='default', choices=['default', 'plan'], help='plan blocks skills in Gemini 0.65; default only refuses writes in non-interactive mode')
     parser.add_argument('--cli', default='gemini', choices=['gemini', 'agy', 'codex', 'claude'], help='CLI to evaluate: gemini (default), agy (Antigravity), codex or claude (Claude Code)')
@@ -574,6 +625,8 @@ def main(argv=None):
     mode.add_argument('--confirm-paid-run', action='store_true', help='required for a real run: each case calls the model and is billed')
     mode.add_argument('--stand-in', type=Path, help='executable that replaces the CLI (tests of the runner, no model)')
     args = parser.parse_args(argv)
+    if args.usage and args.cli not in USAGE_SOURCES:
+        parser.error('--usage reads the structured output of ' + ', '.join(USAGE_SOURCES) + ' only: the usage record of ' + args.cli + ' was not read on a real answer.')
     if not 0 <= args.retries <= MAX_RETRIES:
         parser.error('--retries must be between 0 and ' + str(MAX_RETRIES) + '.')
     cases = load_cases(args.cases, args.only, args.corpus)
@@ -639,7 +692,7 @@ def main(argv=None):
             'cli_version': version_of(executable), 'model': args.model or 'CLI default', 'approval_mode': args.approval_mode,
             'retries': args.retries, 'timeout': args.timeout, 'simulated': bool(args.stand_in), 'baseline': args.baseline,
             'model_pinned': bool(args.model), 'runner_commit': runner_commit(), 'system': platform.system(), 'python': platform.python_version(),
-            'repeat': args.repeat, 'seed': seed, 'corpus': args.corpus,
+            'repeat': args.repeat, 'seed': seed, 'corpus': args.corpus, 'usage_source': USAGE_SOURCES[args.cli] if args.usage else None,
             **({'configs': {label: configuration(c[1], c[2]) for label, c in configs.items()}} if args.config else {'config': configuration(state, installed)})}
     print('Kit ' + kit_version + ' | ' + args.cli + ' ' + str(meta['cli_version']) + ' | model ' + meta['model'] + (' | stand-in, no model' if args.stand_in else ''))
     results, failed, fixtures = [], 0, {}
@@ -661,7 +714,7 @@ def main(argv=None):
         while True:
             attempts += 1
             attempt_started = time.monotonic()
-            output, failures, turns = run_case(case, home, int(case.get('timeout', args.timeout)), args.model, args.approval_mode, args.cli, executable, bool(args.stand_in), args.fixtures)
+            output, failures, turns = run_case(case, home, int(case.get('timeout', args.timeout)), args.model, args.approval_mode, args.cli, executable, bool(args.stand_in), args.fixtures, args.usage)
             infra = bool(failures) and failures[0].startswith('ERROR')
             tokens, turns_tokens = case_tokens(output)
             attempt_results.append({'status': 'OK' if not failures else ('ERROR' if infra else 'FAIL'), 'failures': failures, 'tokens': tokens,
@@ -672,7 +725,7 @@ def main(argv=None):
         failed += bool(failures)
         duration = round(time.monotonic() - started, 1)
         print('[' + status + '] ' + unit + ('' if not failures else ' — ' + ' ; '.join(failures)) + (' (' + str(attempts) + ' attempts)' if attempts > 1 else '') + (' · ' + str(tokens) + ' tokens' if tokens is not None else ''))
-        results.append({'name': case['name'], 'status': status, 'failures': failures, 'attempts': attempts, 'tokens': tokens, 'turns': turns, 'duration_s': duration, 'output': kept_output(output), 'attempt_results': attempt_results, **digests, **({'turns_tokens': turns_tokens} if turns_tokens else {}),
+        results.append({'name': case['name'], 'status': status, 'failures': failures, 'attempts': attempts, 'tokens': tokens, 'turns': turns, 'duration_s': duration, 'output': kept_output(output), 'attempt_results': attempt_results, **digests, **({'turns_tokens': turns_tokens} if turns_tokens else {}), **({'usage': case_usage(output)} if case_usage(output) else {}),
                         **({'turns_output': [kept_output(o) for o in turn_outputs(output)]} if turn_outputs(output) else {})})
     if args.report:
         args.report.write_text(json.dumps({'meta': meta, 'results': results}, ensure_ascii=False, indent=2), encoding='utf-8')

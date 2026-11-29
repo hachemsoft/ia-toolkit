@@ -144,7 +144,18 @@ turn. A malformed turn (an unknown `between` key, a git command outside the list
 refused when the cases load, `--dry-run` included, before any call. Turns leave their sessions in the CLI's history of the
 `--home` folder. Tokens are read on each turn (`turns_tokens`) and `tokens` is
 their sum; a turn that printed no figure makes the total unknown, never a partial sum. Each attempt of a retried case
-keeps its own figure: `tokens` is the attempt that was judged, the bill is the sum of the attempts.
+keeps its own figure: `tokens` is the attempt that was judged, the bill is the sum of the attempts. `--usage` reads the tokens
+from the CLI's structured output instead of its text: the report then holds the split (`usage`: input, output, thinking,
+cache read, total) and names the source (`usage_source`), and the answer is taken out of the structured output and judged
+as in plain mode. A turn whose output is not the expected object, or whose status is not a success, is an infrastructure
+error. The option is refused for a CLI whose record was not read on a real answer (table below).
+
+| CLI | Tokens without `--usage` | With `--usage` |
+| --- | --- | --- |
+| Codex CLI | the total its text output ends with | refused: not read yet |
+| Claude Code, Gemini CLI | none | refused: not read yet |
+| Antigravity CLI | none | `--output-format json`: input, output, thinking, cache read, total (read on 1.5.14) |
+
 
 | CLI | Next turn |
 | --- | --- |
