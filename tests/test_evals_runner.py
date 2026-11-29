@@ -142,14 +142,14 @@ class RunnerTests(unittest.TestCase):
         code, out = self.run_cases('--stand-in', str(self.stand_in))
         self.assertIn('[SKIP]', out)
         self.case('needs-kit', requires={'commands': ['intent']})
-        self.run_cases('--stand-in', str(self.stand_in))
+        self.run_cases('--stand-in', str(self.stand_in), '--model', 'some-model')  # the comparison refuses a model left to the CLI default
         with_kit = self.base/'with.json'
         (self.base/'r.json').rename(with_kit)
         bare = self.base/'bare'
         bare.mkdir()
         out = io.StringIO()
         with mock.patch.dict(os.environ, {'STAND_IN_ANSWER': 'Done.'}), contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            evals_run.main(['--cases', str(self.cases), '--home', str(bare), '--report', str(self.base/'without.json'), '--stand-in', str(self.stand_in), '--baseline'])
+            evals_run.main(['--cases', str(self.cases), '--home', str(bare), '--report', str(self.base/'without.json'), '--stand-in', str(self.stand_in), '--baseline', '--model', 'some-model'])
         without = json.loads((self.base/'without.json').read_text(encoding='utf-8'))
         self.assertTrue(without['meta']['baseline'])
         self.assertEqual(without['results'][0]['status'], 'FAIL')

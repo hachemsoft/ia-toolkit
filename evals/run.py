@@ -24,8 +24,10 @@ Statuses: OK; FAIL (behaviour); ERROR (infrastructure: CLI exit code, API, quota
 Exit code 1 if a case fails, 2 if none could run.
 """
 import argparse
+import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -41,7 +43,8 @@ BETWEEN_GIT = ('checkout', 'switch', 'add', 'commit', 'stash')  # a closed list:
 def load_cases(folder, only=None):
     cases = []
     for path in sorted(Path(folder).glob('*.json')):
-        case = json.loads(path.read_text(encoding='utf-8'))
+        raw = path.read_bytes()
+        case = json.loads(raw.decode('utf-8'))
         if only and case['name'] != only:
             continue
         for key in ('name', 'prompt', 'expect'):
@@ -50,6 +53,7 @@ def load_cases(folder, only=None):
         problem = turns_problem(case)
         if problem:
             raise SystemExit('Invalid case (' + path.name + '): ' + problem)
+        case['case_sha256'] = hashlib.sha256(raw).hexdigest()
         cases.append(case)
     return cases
 
@@ -411,6 +415,29 @@ def version_of(executable):
     except (OSError, subprocess.SubprocessError):
         return None
 
+def tree_digest(root):
+    """SHA-256 of a folder: the sorted relative paths and the bytes of its files. The same tree elsewhere has the same digest."""
+    digest = hashlib.sha256()
+    for path in sorted((p for p in Path(root).rglob('*') if p.is_file()), key=lambda p: p.relative_to(root).as_posix()):
+        data = path.read_bytes()
+        digest.update((path.relative_to(root).as_posix() + '\0' + str(len(data)) + '\0').encode('utf-8') + data)
+    return digest.hexdigest()
+
+def configuration(state, installed):
+    """What the home holds of the kit, for the report: names and one digest of the installed files, never a path of the home."""
+    names = state.get('installed') or {}
+    files = json.dumps(sorted((state.get('files') or {}).items())).encode('utf-8')
+    return {'digest': hashlib.sha256(files).hexdigest() if installed else None, 'skills': sorted(names.get('skills') or []),
+            'commands': sorted(names.get('commands') or []), 'agents': sorted(names.get('agents') or []), 'hooks': sorted(state.get('hooks') or [])}
+
+def runner_commit():
+    """The commit of this repository, or None away from a git checkout: no model call."""
+    try:
+        proc = run_timed(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], 30, text=True, encoding='utf-8', stdin=subprocess.DEVNULL)
+        return proc.stdout.strip() if proc.returncode == 0 and proc.stdout.strip() else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
 MAX_RETRIES = 2
 
 def main(argv=None):
@@ -462,14 +489,20 @@ def main(argv=None):
     kit_version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
     meta = {'kit': kit_version, 'installed_kit': state.get('version'), 'cli': args.cli,
             'cli_version': version_of(executable), 'model': args.model or 'CLI default', 'approval_mode': args.approval_mode,
-            'retries': args.retries, 'timeout': args.timeout, 'simulated': bool(args.stand_in), 'baseline': args.baseline}
+            'retries': args.retries, 'timeout': args.timeout, 'simulated': bool(args.stand_in), 'baseline': args.baseline,
+            'model_pinned': bool(args.model), 'config': configuration(state, state_file.is_file()), 'runner_commit': runner_commit(),
+            'system': platform.system(), 'python': platform.python_version()}
     print('Kit ' + kit_version + ' | ' + args.cli + ' ' + str(meta['cli_version']) + ' | model ' + meta['model'] + (' | stand-in, no model' if args.stand_in else ''))
-    results, failed = [], 0
+    results, failed, fixtures = [], 0, {}
     for case in cases:
+        fixture = case.get('cwd')
+        if fixture and fixture not in fixtures:
+            fixtures[fixture] = tree_digest(ROOT / 'evals' / 'fixtures' / fixture)
+        digests = {'case_sha256': case['case_sha256'], 'fixture_sha256': fixtures.get(fixture)}
         unmet = blocked(case, state, args.baseline, args.cli)
         if unmet:
             print('[SKIP] ' + case['name'] + ' — precondition: ' + '; '.join(unmet))
-            results.append({'name': case['name'], 'status': 'SKIP', 'failures': unmet, 'attempts': 0, 'tokens': None, 'turns': 0, 'duration_s': 0.0, 'output': ''})
+            results.append({'name': case['name'], 'status': 'SKIP', 'failures': unmet, 'attempts': 0, 'tokens': None, 'turns': 0, 'duration_s': 0.0, 'output': '', **digests})
             continue
         attempts = 0
         started = time.monotonic()
@@ -484,7 +517,7 @@ def main(argv=None):
         tokens = tokens_used(output)
         duration = round(time.monotonic() - started, 1)
         print('[' + status + '] ' + case['name'] + ('' if not failures else ' — ' + ' ; '.join(failures)) + (' (' + str(attempts) + ' attempts)' if attempts > 1 else '') + (' · ' + str(tokens) + ' tokens' if tokens is not None else ''))
-        results.append({'name': case['name'], 'status': status, 'failures': failures, 'attempts': attempts, 'tokens': tokens, 'turns': turns, 'duration_s': duration, 'output': kept_output(output),
+        results.append({'name': case['name'], 'status': status, 'failures': failures, 'attempts': attempts, 'tokens': tokens, 'turns': turns, 'duration_s': duration, 'output': kept_output(output), **digests,
                         **({'turns_output': [kept_output(o) for o in turn_outputs(output)]} if turn_outputs(output) else {})})
     if args.report:
         args.report.write_text(json.dumps({'meta': meta, 'results': results}, ensure_ascii=False, indent=2), encoding='utf-8')

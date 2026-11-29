@@ -47,8 +47,16 @@ that holds the kit, and ignores `requires`). Then compare, without a model call:
 python3 evals/compare.py with-kit.json without-kit.json
 ```
 
-It lists the cases that pass only with the kit, only without it, and with both, and refuses reports of different CLIs or
-models. Both runs are billed; repeat them before concluding.
+It lists the cases that pass only with the kit, only without it, and with both. Both runs are billed; repeat them before
+concluding.
+
+A report says what was measured: the installed configuration (a digest of the kit's installed files, and the names of the
+skills, commands, agents and hooks), whether the model was given with `--model`, the repository's commit, the system and
+the Python version, and for each case the digest of its file and of its fixture. The comparison refuses two reports that
+differ on the CLI, its version, the model, the approval mode, the timeout, or on the digest of a case or of a fixture, and
+names each difference. It also refuses a model left to the CLI's default, which is not known to be the same on both
+sides, and a report written before the digests existed; `--allow-unpinned` compares these anyway and prints a warning
+with the result.
 
 ## Write a case
 
