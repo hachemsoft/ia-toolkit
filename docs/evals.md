@@ -102,7 +102,9 @@ turn has its own `expect` and optional `samples`. The case stops at its first fa
 for nothing); the report gives `turns` (turns run), `duration_s` (retries included) and `turns_output`, each turn's output kept on its own (12,000 characters per turn). `--timeout` applies to each
 turn. A malformed turn (an unknown `between` key, a git command outside the list, a path outside the repository) is
 refused when the cases load, `--dry-run` included, before any call. Turns leave their sessions in the CLI's history of the
-`--home` folder. Tokens are read from the last turn only.
+`--home` folder. Tokens are read on each turn (`turns_tokens`) and `tokens` is
+their sum; a turn that printed no figure makes the total unknown, never a partial sum. Each attempt of a retried case
+keeps its own figure: `tokens` is the attempt that was judged, the bill is the sum of the attempts.
 
 | CLI | Next turn |
 | --- | --- |

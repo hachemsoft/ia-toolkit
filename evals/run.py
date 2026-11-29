@@ -101,8 +101,8 @@ TOKENS = re.compile(r'tokens used\s*\n?\s*(\d[\d\s\u202f\u00a0,.]*)', re.I)
 
 
 def tokens_used(output):
-    """The token count a CLI prints at the end of a run (Codex: "tokens used" on stderr), or None. Read on the whole
-    output, before the report cuts it to 12,000 characters."""
+    """The token count a CLI prints at the end of a call (Codex: "tokens used" on stderr), or None. Read on the whole
+    output of one turn, before the report cuts it to 12,000 characters."""
     found = TOKENS.findall(output)
     digits = ''.join(ch for ch in found[-1] if ch.isdigit()) if found else ''
     return int(digits) if digits else None
@@ -281,6 +281,16 @@ def turn_outputs(output):
     if not output.startswith('=== turn '):
         return None
     return ['=== turn ' + chunk for chunk in output.split('=== turn ')[1:]]
+
+
+def case_tokens(output):
+    """The tokens of a case and of each of its turns (None for a case with one turn). The total is the sum of the turns,
+    and None as soon as one turn printed no figure: a partial sum would pass for the whole."""
+    turns = turn_outputs(output)
+    if not turns:
+        return tokens_used(output), None
+    per_turn = [tokens_used(turn) for turn in turns]
+    return (None if None in per_turn else sum(per_turn)), per_turn
 
 
 def kept_output(output, limit=12000):
@@ -539,16 +549,16 @@ def main(argv=None):
             attempt_started = time.monotonic()
             output, failures, turns = run_case(case, home, int(case.get('timeout', args.timeout)), args.model, args.approval_mode, args.cli, executable, bool(args.stand_in))
             infra = bool(failures) and failures[0].startswith('ERROR')
-            attempt_results.append({'status': 'OK' if not failures else ('ERROR' if infra else 'FAIL'), 'failures': failures,
+            tokens, turns_tokens = case_tokens(output)
+            attempt_results.append({'status': 'OK' if not failures else ('ERROR' if infra else 'FAIL'), 'failures': failures, 'tokens': tokens,
                                     'duration_s': round(time.monotonic() - attempt_started, 1)})
             if not infra or attempts > args.retries:
                 break
         status = 'OK' if not failures else ('ERROR' if failures[0].startswith('ERROR') else 'FAIL')
         failed += bool(failures)
-        tokens = tokens_used(output)
         duration = round(time.monotonic() - started, 1)
         print('[' + status + '] ' + unit + ('' if not failures else ' — ' + ' ; '.join(failures)) + (' (' + str(attempts) + ' attempts)' if attempts > 1 else '') + (' · ' + str(tokens) + ' tokens' if tokens is not None else ''))
-        results.append({'name': case['name'], 'status': status, 'failures': failures, 'attempts': attempts, 'tokens': tokens, 'turns': turns, 'duration_s': duration, 'output': kept_output(output), 'attempt_results': attempt_results, **digests,
+        results.append({'name': case['name'], 'status': status, 'failures': failures, 'attempts': attempts, 'tokens': tokens, 'turns': turns, 'duration_s': duration, 'output': kept_output(output), 'attempt_results': attempt_results, **digests, **({'turns_tokens': turns_tokens} if turns_tokens else {}),
                         **({'turns_output': [kept_output(o) for o in turn_outputs(output)]} if turn_outputs(output) else {})})
     if args.report:
         args.report.write_text(json.dumps({'meta': meta, 'results': results}, ensure_ascii=False, indent=2), encoding='utf-8')
