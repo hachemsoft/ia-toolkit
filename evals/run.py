@@ -4,7 +4,7 @@ Every real run calls the model once per case and is billed by the provider: it n
 AI_KIT_NO_LIVE=1 refuses it. Without a model: --dry-run lists the cases and checks their preconditions;
 --stand-in PATH replays them against a stand-in executable (tests of the runner itself).
 
-Usage: python3 evals/run.py [--home DIR] [--cases evals/cases] [--only name] [--dry-run] [--report path.json] [--baseline]
+Usage: python3 evals/run.py [--home DIR | --config LABEL=HOME ...] [--repeat N] [--seed S] [--cases evals/cases] [--only name] [--dry-run] [--report path.json] [--baseline]
        [--cli gemini|agy|codex|claude] [--model NAME] [--approval-mode MODE] [--timeout S] [--retries N] [--confirm-paid-run | --stand-in PATH]
 Each case is a JSON file: {"name", "prompt", "cwd" (fixture relative to evals/fixtures, optional), "subdir" (launch subfolder, optional),
 "requires": {"commands": [...], "skills": [...], "agents": [...]} (optional, checked against the installed kit), "sandbox": "workspace-write" (optional: the agent may write and run commands in the case's temporary copy),
@@ -28,6 +28,7 @@ import hashlib
 import json
 import os
 import platform
+import random
 import re
 import shutil
 import subprocess
@@ -442,7 +443,10 @@ MAX_RETRIES = 2
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument('--home', type=Path, default=Path.home())
+    parser.add_argument('--home', type=Path, help='home folder the CLI runs with (default: yours)')
+    parser.add_argument('--config', action='append', metavar='LABEL=HOME', help='a configuration to measure: a label and its home folder; repeatable, instead of --home. Every case runs in every configuration, all units shuffled together; a home without the kit skips the cases that require it')
+    parser.add_argument('--repeat', type=int, default=1, help='runs of each case in each configuration (each one is billed)')
+    parser.add_argument('--seed', type=int, help='seed of the shuffled order; drawn and recorded in the report when --config or --repeat is given without it')
     parser.add_argument('--cases', type=Path, default=ROOT / 'evals' / 'cases')
     parser.add_argument('--only')
     parser.add_argument('--dry-run', action='store_true', help='list the cases and check their preconditions; no model call')
@@ -463,15 +467,35 @@ def main(argv=None):
     if not cases:
         print('No case.')
         return 1
-    state_file = args.home.resolve() / '.ai-kit' / 'state.json'
-    state = json.loads(state_file.read_text(encoding='utf-8')) if state_file.is_file() else {}
-    if args.baseline and state_file.is_file():
-        print('--baseline measures the CLI without the kit, but the kit is installed in ' + str(args.home) + ': give --home a folder where the CLI is signed in and the kit is not installed.', file=sys.stderr)
+    if args.repeat < 1:
+        parser.error('--repeat must be 1 or more.')
+    if args.config and (args.baseline or args.home):
+        parser.error('--config names each home itself: it replaces ' + ('--baseline' if args.baseline else '--home') + '.')
+    configs = {}  # label -> (home, state, kit installed); one unlabelled entry without --config
+    for item in args.config or [None]:
+        label, _, folder = (None, '', str(args.home or Path.home())) if item is None else item.partition('=')
+        if item is not None and not (label and folder):
+            parser.error('--config takes LABEL=HOME, not ' + item + '.')
+        if label in configs:
+            parser.error('--config: the label ' + label + ' is given twice.')
+        if not Path(folder).is_dir():
+            parser.error(('--config ' + label if label else '--home') + ': no such folder: ' + folder)
+        file = Path(folder).resolve() / '.ai-kit' / 'state.json'
+        configs[label] = (Path(folder).resolve(), json.loads(file.read_text(encoding='utf-8')) if file.is_file() else {}, file.is_file())
+    home, state, installed = next(iter(configs.values()))
+    campaign = bool(args.config) or args.repeat > 1 or args.seed is not None
+    seed = (args.seed if args.seed is not None else random.SystemRandom().randrange(2 ** 31)) if campaign else None
+    units = [(label, case, repetition) for label in configs for case in cases for repetition in range(1, args.repeat + 1)]
+    if campaign:
+        random.Random(seed).shuffle(units)
+    if args.baseline and installed:
+        print('--baseline measures the CLI without the kit, but the kit is installed in ' + str(home) + ': give --home a folder where the CLI is signed in and the kit is not installed.', file=sys.stderr)
         return 2
     if args.dry_run:
-        for case in cases:
-            unmet = blocked(case, state, args.baseline, args.cli)
-            print(case['name'] + ' : ' + case['prompt'][:80] + (' [precondition: ' + '; '.join(unmet) + ']' if unmet else ''))
+        for label in configs:
+            for case in cases:
+                unmet = blocked(case, configs[label][1], args.baseline, args.cli)
+                print((label + ' | ' if label else '') + case['name'] + ' : ' + case['prompt'][:80] + (' [precondition: ' + '; '.join(unmet) + ']' if unmet else ''))
         print('Dry run: no model called.')
         return 0
     if not args.stand_in:
@@ -479,7 +503,7 @@ def main(argv=None):
             print('Real run refused: AI_KIT_NO_LIVE=1 is set.', file=sys.stderr)
             return 2
         if not args.confirm_paid_run:
-            print('A real run calls the model ' + str(len(cases)) + ' time(s) or more and is billed by your provider.\n'
+            print('A real run calls the model ' + str(len(units)) + ' time(s) or more and is billed by your provider.\n'
                   'Add --confirm-paid-run to run it, --dry-run to check the cases, or --stand-in to test the runner.', file=sys.stderr)
             return 2
     executable = str(args.stand_in.resolve()) if args.stand_in else shutil.which(args.cli)
@@ -487,37 +511,44 @@ def main(argv=None):
         print(args.cli + ' not on the PATH.' if not args.stand_in else 'Stand-in not found: ' + str(args.stand_in), file=sys.stderr)
         return 2
     kit_version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
-    meta = {'kit': kit_version, 'installed_kit': state.get('version'), 'cli': args.cli,
+    meta = {'kit': kit_version, 'installed_kit': None if args.config else state.get('version'), 'cli': args.cli,
             'cli_version': version_of(executable), 'model': args.model or 'CLI default', 'approval_mode': args.approval_mode,
             'retries': args.retries, 'timeout': args.timeout, 'simulated': bool(args.stand_in), 'baseline': args.baseline,
-            'model_pinned': bool(args.model), 'config': configuration(state, state_file.is_file()), 'runner_commit': runner_commit(),
-            'system': platform.system(), 'python': platform.python_version()}
+            'model_pinned': bool(args.model), 'runner_commit': runner_commit(), 'system': platform.system(), 'python': platform.python_version(),
+            'repeat': args.repeat, 'seed': seed,
+            **({'configs': {label: configuration(c[1], c[2]) for label, c in configs.items()}} if args.config else {'config': configuration(state, installed)})}
     print('Kit ' + kit_version + ' | ' + args.cli + ' ' + str(meta['cli_version']) + ' | model ' + meta['model'] + (' | stand-in, no model' if args.stand_in else ''))
     results, failed, fixtures = [], 0, {}
-    for case in cases:
+    for label, case, repetition in units:
+        home, state, _ = configs[label]
+        unit = (label + ' | ' if label else '') + case['name'] + (' #' + str(repetition) if args.repeat > 1 else '')
         fixture = case.get('cwd')
         if fixture and fixture not in fixtures:
             fixtures[fixture] = tree_digest(ROOT / 'evals' / 'fixtures' / fixture)
-        digests = {'case_sha256': case['case_sha256'], 'fixture_sha256': fixtures.get(fixture)}
+        digests = {'case_sha256': case['case_sha256'], 'fixture_sha256': fixtures.get(fixture),
+                   **({'config': label} if args.config else {}), **({'repetition': repetition} if campaign else {})}
         unmet = blocked(case, state, args.baseline, args.cli)
         if unmet:
-            print('[SKIP] ' + case['name'] + ' — precondition: ' + '; '.join(unmet))
+            print('[SKIP] ' + unit + ' — precondition: ' + '; '.join(unmet))
             results.append({'name': case['name'], 'status': 'SKIP', 'failures': unmet, 'attempts': 0, 'tokens': None, 'turns': 0, 'duration_s': 0.0, 'output': '', **digests})
             continue
-        attempts = 0
+        attempts, attempt_results = 0, []
         started = time.monotonic()
         while True:
             attempts += 1
-            output, failures, turns = run_case(case, args.home.resolve(), int(case.get('timeout', args.timeout)), args.model, args.approval_mode, args.cli, executable, bool(args.stand_in))
+            attempt_started = time.monotonic()
+            output, failures, turns = run_case(case, home, int(case.get('timeout', args.timeout)), args.model, args.approval_mode, args.cli, executable, bool(args.stand_in))
             infra = bool(failures) and failures[0].startswith('ERROR')
+            attempt_results.append({'status': 'OK' if not failures else ('ERROR' if infra else 'FAIL'), 'failures': failures,
+                                    'duration_s': round(time.monotonic() - attempt_started, 1)})
             if not infra or attempts > args.retries:
                 break
         status = 'OK' if not failures else ('ERROR' if failures[0].startswith('ERROR') else 'FAIL')
         failed += bool(failures)
         tokens = tokens_used(output)
         duration = round(time.monotonic() - started, 1)
-        print('[' + status + '] ' + case['name'] + ('' if not failures else ' — ' + ' ; '.join(failures)) + (' (' + str(attempts) + ' attempts)' if attempts > 1 else '') + (' · ' + str(tokens) + ' tokens' if tokens is not None else ''))
-        results.append({'name': case['name'], 'status': status, 'failures': failures, 'attempts': attempts, 'tokens': tokens, 'turns': turns, 'duration_s': duration, 'output': kept_output(output), **digests,
+        print('[' + status + '] ' + unit + ('' if not failures else ' — ' + ' ; '.join(failures)) + (' (' + str(attempts) + ' attempts)' if attempts > 1 else '') + (' · ' + str(tokens) + ' tokens' if tokens is not None else ''))
+        results.append({'name': case['name'], 'status': status, 'failures': failures, 'attempts': attempts, 'tokens': tokens, 'turns': turns, 'duration_s': duration, 'output': kept_output(output), 'attempt_results': attempt_results, **digests,
                         **({'turns_output': [kept_output(o) for o in turn_outputs(output)]} if turn_outputs(output) else {})})
     if args.report:
         args.report.write_text(json.dumps({'meta': meta, 'results': results}, ensure_ascii=False, indent=2), encoding='utf-8')

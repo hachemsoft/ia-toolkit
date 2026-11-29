@@ -58,6 +58,24 @@ names each difference. It also refuses a model left to the CLI's default, which 
 sides, and a report written before the digests existed; `--allow-unpinned` compares these anyway and prints a warning
 with the result.
 
+## Several configurations, repeated, in a shuffled order
+
+One run varies with the model, and two runs made one after the other do not meet the same provider on the same day. To
+compare configurations of the kit, give each its own home folder and run them together:
+
+```sh
+python3 evals/run.py --cli <cli> --model <name> --config native=<home without the kit> --config full=<home with the kit> \
+  --repeat 5 --seed 7 --report campaign.json --confirm-paid-run
+```
+
+Every case runs in every configuration `--repeat` times. All these units are shuffled together with `--seed`, so that an
+incident or a model update does not land on one configuration; the seed is recorded in the report, drawn by the runner
+when none is given, and the same seed gives the same order. Each result names its configuration and its repetition, and
+keeps every attempt of a retried unit with its reason. The report describes each configuration by its digest and the
+names of what is installed, never by a path. A home without the kit skips the cases that require it, where `--baseline`
+sends them anyway. `--config` replaces `--home` and `--baseline`; `--repeat` and `--seed` also work with `--home`. The
+bill is cases x configurations x repetitions.
+
 ## Write a case
 
 `evals/cases/NN-<name>.json`: `name`, `prompt` (typed as a person would), `cwd` (a fixture), optional `subdir` (where the
