@@ -4,7 +4,7 @@ Every real run calls the model once per case and is billed by the provider: it n
 AI_KIT_NO_LIVE=1 refuses it. Without a model: --dry-run lists the cases and checks their preconditions;
 --stand-in PATH replays them against a stand-in executable (tests of the runner itself).
 
-Usage: python3 evals/run.py [--home DIR | --config LABEL=HOME ...] [--repeat N] [--seed S] [--corpus NAME] [--fixtures DIR] [--usage] [--cases evals/cases] [--only name] [--dry-run] [--report path.json] [--baseline]
+Usage: python3 evals/run.py [--home DIR | --config LABEL=HOME ...] [--repeat N] [--seed S] [--corpus NAME] [--fixtures DIR] [--usage] [--activity] [--cases evals/cases] [--only name] [--dry-run] [--report path.json] [--baseline]
        [--cli gemini|agy|codex|claude] [--model NAME] [--approval-mode MODE] [--timeout S] [--retries N] [--confirm-paid-run | --stand-in PATH]
 Each case is a JSON file: {"name", "prompt", "corpus" ("natural": a request in plain words, never a command, no requires; "command": a kit command,
 skipped in a --config home without the kit; "regression" by default), "cwd" (fixture relative to evals/fixtures or --fixtures, optional), "subdir" (launch subfolder, optional),
@@ -600,6 +600,30 @@ def runner_commit():
     except (OSError, subprocess.SubprocessError):
         return None
 
+def unit_activity(cli, home, state, installed, started, ended):
+    """The kit skills and agents a unit really started, read from the CLI's session logs with the kit's own log readers
+    (installer/adapters, as `ai-kit usage` does). Returns (activity, reason): a measure, never a criterion; what cannot be
+    read is None with its reason, never an empty list."""
+    if not installed:
+        return None, 'no kit installed in this home: nothing to recognise in its logs'
+    try:
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        import importlib
+        adapter = importlib.import_module('installer.adapters.' + cli)
+        events = [event for event in adapter.history(home, state) if started <= event.get('ts', 0) <= ended]
+    except Exception as exc:  # a reader that fails must not fail the run
+        return None, 'the session logs could not be read: ' + (str(exc) or type(exc).__name__)
+    activity, reasons = {}, []
+    for kind, key in (('skill', 'skills'), ('agent', 'agents')):
+        if kind in adapter.OBSERVES:
+            activity[key] = sorted({event['name'] for event in events if event.get('kind') == kind and event.get('name')})
+        else:
+            activity[key] = None
+            reasons.append(key + ' do not appear in the session logs of this CLI')
+    return activity, '; '.join(reasons) or None
+
+
 MAX_RETRIES = 2
 
 def main(argv=None):
@@ -617,6 +641,7 @@ def main(argv=None):
     parser.add_argument('--retries', type=int, default=0, help='extra attempts on an infrastructure error, at most ' + str(MAX_RETRIES) + ' (each one is billed)')
     parser.add_argument('--report', type=Path)
     parser.add_argument('--baseline', action='store_true', help='measure the CLI without the kit: --home must hold no kit; every case runs, preconditions ignored; compare with evals/compare.py')
+    parser.add_argument('--activity', action='store_true', help='after each unit, read the session logs of its home and record the kit skills and agents it really started (a measure, never a criterion); every session of the home is read each time, so use it with the homes of a campaign')
     parser.add_argument('--usage', action='store_true', help='read the tokens and their split from the structured output of the CLI (' + ', '.join(USAGE_SOURCES) + ' only: the others were not read on a real answer)')
     parser.add_argument('--model', help='model to force (for example gemini-2.5-flash on Vertex)')
     parser.add_argument('--approval-mode', default='default', choices=['default', 'plan'], help='plan blocks skills in Gemini 0.65; default only refuses writes in non-interactive mode')
@@ -693,6 +718,7 @@ def main(argv=None):
             'retries': args.retries, 'timeout': args.timeout, 'simulated': bool(args.stand_in), 'baseline': args.baseline,
             'model_pinned': bool(args.model), 'runner_commit': runner_commit(), 'system': platform.system(), 'python': platform.python_version(),
             'repeat': args.repeat, 'seed': seed, 'corpus': args.corpus, 'usage_source': USAGE_SOURCES[args.cli] if args.usage else None,
+            'activity_source': args.cli if args.activity else None,
             **({'configs': {label: configuration(c[1], c[2]) for label, c in configs.items()}} if args.config else {'config': configuration(state, installed)})}
     print('Kit ' + kit_version + ' | ' + args.cli + ' ' + str(meta['cli_version']) + ' | model ' + meta['model'] + (' | stand-in, no model' if args.stand_in else ''))
     results, failed, fixtures = [], 0, {}
@@ -710,7 +736,7 @@ def main(argv=None):
             results.append({'name': case['name'], 'status': 'SKIP', 'failures': unmet, 'attempts': 0, 'tokens': None, 'turns': 0, 'duration_s': 0.0, 'output': '', **digests})
             continue
         attempts, attempt_results = 0, []
-        started = time.monotonic()
+        started, wall_started = time.monotonic(), time.time()
         while True:
             attempts += 1
             attempt_started = time.monotonic()
@@ -723,6 +749,9 @@ def main(argv=None):
                 break
         status = 'OK' if not failures else ('ERROR' if failures[0].startswith('ERROR') else 'FAIL')
         failed += bool(failures)
+        if args.activity:
+            activity, reason = unit_activity(args.cli, home, state, configs[label][2], wall_started, time.time() + 1)
+            digests = {**digests, 'activity': activity, **({'activity_unavailable': reason} if reason else {})}
         duration = round(time.monotonic() - started, 1)
         print('[' + status + '] ' + unit + ('' if not failures else ' — ' + ' ; '.join(failures)) + (' (' + str(attempts) + ' attempts)' if attempts > 1 else '') + (' · ' + str(tokens) + ' tokens' if tokens is not None else ''))
         results.append({'name': case['name'], 'status': status, 'failures': failures, 'attempts': attempts, 'tokens': tokens, 'turns': turns, 'duration_s': duration, 'output': kept_output(output), 'attempt_results': attempt_results, **digests, **({'turns_tokens': turns_tokens} if turns_tokens else {}), **({'usage': case_usage(output)} if case_usage(output) else {}),

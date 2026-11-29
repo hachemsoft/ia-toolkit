@@ -76,6 +76,12 @@ names of what is installed, never by a path. A home without the kit skips the ca
 sends them anyway. `--config` replaces `--home` and `--baseline`; `--repeat` and `--seed` also work with `--home`. The
 bill is cases x configurations x repetitions.
 
+`--activity` adds, to each result, the kit skills and agents the unit really started (`activity`), read after the unit
+from the session logs of its home with the log readers of `ai-kit usage`. It is a measure, never a criterion: it tells
+whether a layer acted at all in a task. What cannot be read is said so (`activity_unavailable`), never shown as an empty
+list: a home without the kit has nothing to recognise, and a kind of event a CLI does not log is left out. Every session
+of the home is read each time: use it with the homes of a campaign, not with your own.
+
 Then read the report, without a model call:
 
 ```sh
