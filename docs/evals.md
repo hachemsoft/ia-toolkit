@@ -76,6 +76,19 @@ names of what is installed, never by a path. A home without the kit skips the ca
 sends them anyway. `--config` replaces `--home` and `--baseline`; `--repeat` and `--seed` also work with `--home`. The
 bill is cases x configurations x repetitions.
 
+Then read the report, without a model call:
+
+```sh
+python3 evals/aggregate.py campaign.json [--json summary.json]
+```
+
+Per configuration it gives the units passed, failed, in error and skipped, the pass rate with its 95 % Wilson interval
+(errors left out, then errors counted as failures), the median of tokens and of duration, and tokens per success, failed
+units included in the bill. Per case it gives passes over runs in each configuration, and names the cases that neither
+always pass nor always fail. What cannot be known is said unavailable: one unit without a token figure makes the total
+unknown, never a partial sum; a configuration with more than 10 % of its units in error is not judged. The JSON summary
+holds counts only, no answer.
+
 ## Write a case
 
 `evals/cases/NN-<name>.json`: `name`, `prompt` (typed as a person would), `cwd` (a fixture), optional `subdir` (where the
