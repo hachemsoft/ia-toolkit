@@ -93,6 +93,18 @@ in words the pattern did not know, never to let a wrong behaviour pass.
 
 ### Several turns
 
+A case may say which corpus it belongs to, with `corpus`:
+
+| Corpus | What it holds | Rule |
+| --- | --- | --- |
+| `natural` | a request as a person types it | no prompt of it starts with a command and it has no `requires`: it runs with and without the kit |
+| `command` | a prompt that starts with a kit command | skipped in a `--config` home without the kit: the command has no meaning there |
+| `regression` (default) | a regression test of the kit's prompts | as today |
+
+`--corpus <name>` runs one corpus only, and each result names its corpus. Only `natural` cases compare the kit with the
+bare CLI on equal terms. A corpus kept outside the repository brings its own fixtures with `--fixtures <folder>`; a
+fixture that is not there stops the run before any call.
+
 Three criteria are read by the runner itself in the temporary copy, whatever the answer says:
 
 | Criterion | What it proves |

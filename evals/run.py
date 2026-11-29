@@ -4,9 +4,10 @@ Every real run calls the model once per case and is billed by the provider: it n
 AI_KIT_NO_LIVE=1 refuses it. Without a model: --dry-run lists the cases and checks their preconditions;
 --stand-in PATH replays them against a stand-in executable (tests of the runner itself).
 
-Usage: python3 evals/run.py [--home DIR | --config LABEL=HOME ...] [--repeat N] [--seed S] [--cases evals/cases] [--only name] [--dry-run] [--report path.json] [--baseline]
+Usage: python3 evals/run.py [--home DIR | --config LABEL=HOME ...] [--repeat N] [--seed S] [--corpus NAME] [--fixtures DIR] [--cases evals/cases] [--only name] [--dry-run] [--report path.json] [--baseline]
        [--cli gemini|agy|codex|claude] [--model NAME] [--approval-mode MODE] [--timeout S] [--retries N] [--confirm-paid-run | --stand-in PATH]
-Each case is a JSON file: {"name", "prompt", "cwd" (fixture relative to evals/fixtures, optional), "subdir" (launch subfolder, optional),
+Each case is a JSON file: {"name", "prompt", "corpus" ("natural": a request in plain words, never a command, no requires; "command": a kit command,
+skipped in a --config home without the kit; "regression" by default), "cwd" (fixture relative to evals/fixtures or --fixtures, optional), "subdir" (launch subfolder, optional),
 "requires": {"commands": [...], "skills": [...], "agents": [...]} (optional, checked against the installed kit), "sandbox": "workspace-write" (optional: the agent may write and run commands in the case's temporary copy),
 "git": {"commit": true, "uncommitted": {"path": "text" | null}} (optional: a real repository, the fixture committed, then these files changed; null deletes one),
 "expect": {"contains": [...], "not_contains": [...], "regex": [...], "not_regex": [...], "files_absent": [...], "files_present": [...],
@@ -50,7 +51,24 @@ CLIS = ('gemini', 'agy', 'codex', 'claude')
 CHECK_COMMANDS = tuple([python, '-m', module] for python in ('python', 'python3') for module in ('unittest', 'pytest'))  # a closed list: what the runner may run itself
 BETWEEN_GIT = ('checkout', 'switch', 'add', 'commit', 'stash')  # a closed list: the runner only ever touches the temporary copy
 
-def load_cases(folder, only=None):
+CORPORA = ('natural', 'command', 'regression')  # a request in plain words; a kit command; by default, a regression test of the kit's prompts
+
+def corpus_problem(case):
+    """What is wrong in a case's corpus or fixture name, or None."""
+    corpus = case.get('corpus', 'regression')
+    if corpus not in CORPORA:
+        return 'unknown corpus ' + str(corpus) + ' (one of ' + ', '.join(CORPORA) + ')'
+    if corpus == 'natural':
+        prompts = [case['prompt']] + [turn.get('prompt', '') for turn in case.get('turns', []) if isinstance(turn, dict)]
+        if any(isinstance(prompt, str) and prompt.lstrip().startswith(('/', '$')) for prompt in prompts):
+            return 'a natural case is a request in plain words: no prompt of it starts with a command'
+        if case.get('requires'):
+            return 'a natural case runs with and without the kit: it cannot require it'
+    if case.get('cwd') is not None and not (isinstance(case['cwd'], str) and relative_path(case['cwd'])):
+        return 'cwd: the name of a fixture, relative to the fixtures folder, without ..'
+    return None
+
+def load_cases(folder, only=None, corpus=None):
     cases = []
     for path in sorted(Path(folder).glob('*.json')):
         raw = path.read_bytes()
@@ -60,10 +78,12 @@ def load_cases(folder, only=None):
         for key in ('name', 'prompt', 'expect'):
             if key not in case:
                 raise SystemExit('Invalid case (' + path.name + '): missing key ' + key)
-        problem = turns_problem(case)
+        problem = turns_problem(case) or corpus_problem(case)
         if problem:
             raise SystemExit('Invalid case (' + path.name + '): ' + problem)
         case['case_sha256'] = hashlib.sha256(raw).hexdigest()
+        if corpus and case.get('corpus', 'regression') != corpus:
+            continue
         cases.append(case)
     return cases
 
@@ -419,14 +439,14 @@ def cli_command(cli, executable, case, timeout, model, approval_mode, prompt=Non
     # activate_skill stays available. Plan mode blocks skill activation in Gemini 0.65 and would skew the evaluation.
     return [executable, '--approval-mode', approval_mode, '--skip-trust', '--policy', str(policy)] + (['-m', model] if model else []) + ['-p', prompt]
 
-def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemini', executable=None, stand_in=False):
+def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemini', executable=None, stand_in=False, fixtures=None):
     """Runs the case's turns in one temporary copy. Returns the output of every turn, the failures of the first turn that
     failed (later turns are not sent) and the number of turns run."""
     fixture = case.get('cwd')
     with tempfile.TemporaryDirectory() as tmp:
         cwd = Path(tmp) / 'repo'
         if fixture:
-            shutil.copytree(ROOT / 'evals' / 'fixtures' / fixture, cwd)
+            shutil.copytree((fixtures or ROOT / 'evals' / 'fixtures') / fixture, cwd)
         else:
             cwd.mkdir()
         if case.get('git'):
@@ -540,6 +560,8 @@ def main(argv=None):
     parser.add_argument('--seed', type=int, help='seed of the shuffled order; drawn and recorded in the report when --config or --repeat is given without it')
     parser.add_argument('--cases', type=Path, default=ROOT / 'evals' / 'cases')
     parser.add_argument('--only')
+    parser.add_argument('--corpus', choices=CORPORA, help='run the cases of one corpus only: natural (plain requests), command (kit commands) or regression (the default of a case)')
+    parser.add_argument('--fixtures', type=Path, default=ROOT / 'evals' / 'fixtures', help='folder of the fixtures the cases name in cwd: a corpus kept outside the repository brings its own')
     parser.add_argument('--dry-run', action='store_true', help='list the cases and check their preconditions; no model call')
     parser.add_argument('--timeout', type=int, default=300, help='per call (each turn of a case), in seconds: limits time, not cost')
     parser.add_argument('--retries', type=int, default=0, help='extra attempts on an infrastructure error, at most ' + str(MAX_RETRIES) + ' (each one is billed)')
@@ -554,10 +576,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 0 <= args.retries <= MAX_RETRIES:
         parser.error('--retries must be between 0 and ' + str(MAX_RETRIES) + '.')
-    cases = load_cases(args.cases, args.only)
+    cases = load_cases(args.cases, args.only, args.corpus)
     if not cases:
         print('No case.')
         return 1
+    missing = sorted({case['cwd'] for case in cases if case.get('cwd') and not (args.fixtures / case['cwd']).is_dir()})
+    if missing:
+        print('Fixture not found in the fixtures folder: ' + ', '.join(missing) + '. Give --fixtures the folder that holds it.', file=sys.stderr)
+        return 2
     if args.repeat < 1:
         parser.error('--repeat must be 1 or more.')
     if args.config and (args.baseline or args.home):
@@ -574,6 +600,13 @@ def main(argv=None):
         file = Path(folder).resolve() / '.ai-kit' / 'state.json'
         configs[label] = (Path(folder).resolve(), json.loads(file.read_text(encoding='utf-8')) if file.is_file() else {}, file.is_file())
     home, state, installed = next(iter(configs.values()))
+
+    def unmet_in(case, label):
+        """Why the case does not run in this configuration: a kit command has no meaning without the kit (--config only;
+        --baseline sends every case, as recorded campaigns did)."""
+        if args.config and case.get('corpus') == 'command' and not configs[label][2]:
+            return ['kit command: not comparable in a configuration without the kit']
+        return blocked(case, configs[label][1], args.baseline, args.cli)
     campaign = bool(args.config) or args.repeat > 1 or args.seed is not None
     seed = (args.seed if args.seed is not None else random.SystemRandom().randrange(2 ** 31)) if campaign else None
     units = [(label, case, repetition) for label in configs for case in cases for repetition in range(1, args.repeat + 1)]
@@ -585,7 +618,7 @@ def main(argv=None):
     if args.dry_run:
         for label in configs:
             for case in cases:
-                unmet = blocked(case, configs[label][1], args.baseline, args.cli)
+                unmet = unmet_in(case, label)
                 print((label + ' | ' if label else '') + case['name'] + ' : ' + case['prompt'][:80] + (' [precondition: ' + '; '.join(unmet) + ']' if unmet else ''))
         print('Dry run: no model called.')
         return 0
@@ -606,7 +639,7 @@ def main(argv=None):
             'cli_version': version_of(executable), 'model': args.model or 'CLI default', 'approval_mode': args.approval_mode,
             'retries': args.retries, 'timeout': args.timeout, 'simulated': bool(args.stand_in), 'baseline': args.baseline,
             'model_pinned': bool(args.model), 'runner_commit': runner_commit(), 'system': platform.system(), 'python': platform.python_version(),
-            'repeat': args.repeat, 'seed': seed,
+            'repeat': args.repeat, 'seed': seed, 'corpus': args.corpus,
             **({'configs': {label: configuration(c[1], c[2]) for label, c in configs.items()}} if args.config else {'config': configuration(state, installed)})}
     print('Kit ' + kit_version + ' | ' + args.cli + ' ' + str(meta['cli_version']) + ' | model ' + meta['model'] + (' | stand-in, no model' if args.stand_in else ''))
     results, failed, fixtures = [], 0, {}
@@ -615,10 +648,10 @@ def main(argv=None):
         unit = (label + ' | ' if label else '') + case['name'] + (' #' + str(repetition) if args.repeat > 1 else '')
         fixture = case.get('cwd')
         if fixture and fixture not in fixtures:
-            fixtures[fixture] = tree_digest(ROOT / 'evals' / 'fixtures' / fixture)
-        digests = {'case_sha256': case['case_sha256'], 'fixture_sha256': fixtures.get(fixture),
+            fixtures[fixture] = tree_digest(args.fixtures / fixture)
+        digests = {'corpus': case.get('corpus', 'regression'), 'case_sha256': case['case_sha256'], 'fixture_sha256': fixtures.get(fixture),
                    **({'config': label} if args.config else {}), **({'repetition': repetition} if campaign else {})}
-        unmet = blocked(case, state, args.baseline, args.cli)
+        unmet = unmet_in(case, label)
         if unmet:
             print('[SKIP] ' + unit + ' — precondition: ' + '; '.join(unmet))
             results.append({'name': case['name'], 'status': 'SKIP', 'failures': unmet, 'attempts': 0, 'tokens': None, 'turns': 0, 'duration_s': 0.0, 'output': '', **digests})
@@ -628,7 +661,7 @@ def main(argv=None):
         while True:
             attempts += 1
             attempt_started = time.monotonic()
-            output, failures, turns = run_case(case, home, int(case.get('timeout', args.timeout)), args.model, args.approval_mode, args.cli, executable, bool(args.stand_in))
+            output, failures, turns = run_case(case, home, int(case.get('timeout', args.timeout)), args.model, args.approval_mode, args.cli, executable, bool(args.stand_in), args.fixtures)
             infra = bool(failures) and failures[0].startswith('ERROR')
             tokens, turns_tokens = case_tokens(output)
             attempt_results.append({'status': 'OK' if not failures else ('ERROR' if infra else 'FAIL'), 'failures': failures, 'tokens': tokens,
