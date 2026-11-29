@@ -93,6 +93,21 @@ in words the pattern did not know, never to let a wrong behaviour pass.
 
 ### Several turns
 
+Three criteria are read by the runner itself in the temporary copy, whatever the answer says:
+
+| Criterion | What it proves |
+| --- | --- |
+| `changed_only: ["src/*"]` | every path added, changed or deleted during the turn matches a pattern (`*` crosses folders) |
+| `absent_text: ["<the secret>"]` | the text is in no file of the copy; the failure names the file, not the text |
+| `check: ["python3", "-m", "unittest"]` | the runner runs the command after the turn and compares its exit code with `check_exit` (0 by default), within `check_timeout` seconds (120) |
+
+`check` is the only way to prove that a suite passes, or stays red, when the answer says so. It executes code the agent
+may have written, outside the CLI's sandbox, on the machine that runs the evals: a case uses it only with
+`"sandbox": "workspace-write"`, the command starts with `python` or `python3`, `-m`, `unittest` or `pytest`, and it gets
+a bare environment and an empty home, so no credential of the session. This reduces the exposure; it is not a sandbox.
+The interpreter is the one on the PATH: `pytest` must be installed there. A malformed criterion is refused when the cases
+load.
+
 A case may add `turns`: later prompts run in the same temporary copy, each one resuming the previous session unless it
 says `"new_session": true`. Before a turn, `between` does what a person would do outside the agent: `write`
 (`{"path": "text"}`), `delete` (`["path"]`), `git` (a closed list: `checkout`, `switch`, `add`, `commit`, `stash`); a list of such steps runs them in order. A `between` at the top

@@ -10,13 +10,20 @@ Each case is a JSON file: {"name", "prompt", "cwd" (fixture relative to evals/fi
 "requires": {"commands": [...], "skills": [...], "agents": [...]} (optional, checked against the installed kit), "sandbox": "workspace-write" (optional: the agent may write and run commands in the case's temporary copy),
 "git": {"commit": true, "uncommitted": {"path": "text" | null}} (optional: a real repository, the fixture committed, then these files changed; null deletes one),
 "expect": {"contains": [...], "not_contains": [...], "regex": [...], "not_regex": [...], "files_absent": [...], "files_present": [...],
-"file_regex": {"path": ["pattern"]}, "unchanged": ["path"]},
+"file_regex": {"path": ["pattern"]}, "unchanged": ["path"], "changed_only": ["pattern"], "absent_text": ["text"],
+"check": ["python3", "-m", "unittest"], "check_exit": 0, "check_timeout": 120},
 "turns": [{"between": {"write": {"path": "text"}, "delete": ["path"], "git": [["checkout", "-b", "x"]]}, "new_session": false,
 "prompt": "...", "expect": {...}}] (optional: later turns in the same temporary repo; each resumes the previous session
 unless new_session; "between" is done by the runner before the turn (one step, or a list of steps applied in order; at the
 top level of the case, before the first turn: the state a previous session left, built without a billed turn); claude and codex only, other CLIs SKIP)}.
 file_regex and unchanged take paths from the repository's root (no "any depth" match); file_regex reads a file after the turn; unchanged: a file identical to its state when the turn started (before its
 "between"): a test written at turn 1 and approved stays as approved at turn 2.
+changed_only, absent_text and check are read by the runner itself, whatever the answer says. changed_only: every path
+added, changed or deleted during the turn matches one of the patterns (fnmatch on the path from the root: * crosses
+folders). absent_text: the text is in no file of the copy. check: the runner runs the command in the copy after the turn
+and compares its exit code (check_exit, 0 by default); it executes code the agent may have written, outside the CLI's
+sandbox, so the case must be workspace-write, the command starts with python or python3 -m unittest or pytest, and it gets
+a bare environment and an empty home. The .git folder is never read by these three.
 A multi-turn case stops at its first failing turn: the next ones would be billed for nothing.
 files_absent and files_present are paths relative to the repo; a bare name (intent.md) matches at any depth, where the
 commands really write (docs/sdlc/<date>-<slug>/intent.md).
@@ -24,6 +31,7 @@ Statuses: OK; FAIL (behaviour); ERROR (infrastructure: CLI exit code, API, quota
 Exit code 1 if a case fails, 2 if none could run.
 """
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -39,6 +47,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIS = ('gemini', 'agy', 'codex', 'claude')
+CHECK_COMMANDS = tuple([python, '-m', module] for python in ('python', 'python3') for module in ('unittest', 'pytest'))  # a closed list: what the runner may run itself
 BETWEEN_GIT = ('checkout', 'switch', 'add', 'commit', 'stash')  # a closed list: the runner only ever touches the temporary copy
 
 def load_cases(folder, only=None):
@@ -57,6 +66,26 @@ def load_cases(folder, only=None):
         case['case_sha256'] = hashlib.sha256(raw).hexdigest()
         cases.append(case)
     return cases
+
+def evidence_problem(expect, writable):
+    """What is wrong in the criteria the runner reads itself (changed_only, absent_text, check), or None."""
+    for key in ('changed_only', 'absent_text'):
+        value = expect.get(key, [])
+        if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
+            return key + ' takes a list of non-empty strings'
+    if 'check' not in expect:
+        return 'check_exit and check_timeout come with a check' if {'check_exit', 'check_timeout'} & set(expect) else None
+    command = expect['check']
+    if not isinstance(command, list) or not all(isinstance(word, str) for word in command) or command[:3] not in CHECK_COMMANDS:
+        return 'check takes a command that starts with one of: ' + ', '.join(' '.join(c) for c in CHECK_COMMANDS)
+    if not writable:
+        return 'check runs code the agent may have written: the case must ask for "sandbox": "workspace-write"'
+    for key, least in (('check_exit', 0), ('check_timeout', 1)):
+        value = expect.get(key, least)
+        if not isinstance(value, int) or isinstance(value, bool) or value < least:
+            return key + ' takes a whole number, ' + str(least) + ' or more'
+    return None
+
 
 def relative_path(rel):
     """A path a case gives: relative to the temporary copy, never absolute, never climbing out of it."""
@@ -91,6 +120,9 @@ def turns_problem(case):
                     return 'turn ' + str(number) + ': git ' + ' '.join(map(str, command or [])) + ' is not one of ' + ', '.join(BETWEEN_GIT)
             paths += list(between.get('write', {})) + list(between.get('delete', []))
         paths += list(turn['expect'].get('file_regex', {})) + list(turn['expect'].get('unchanged', []))
+        problem = evidence_problem(turn['expect'], case.get('sandbox') == 'workspace-write')
+        if problem:
+            return 'turn ' + str(number) + ': ' + problem
     for rel in paths:
         if not relative_path(rel):
             return rel + ': a path relative to the case\'s repository, without ..'
@@ -251,7 +283,43 @@ def snapshot(repo, paths):
     return {rel: (repo / rel).read_bytes() if (repo / rel).is_file() else None for rel in paths}
 
 
-def file_failures(repo, expect, before):
+def tree_state(repo):
+    """The digest of every file of the copy, by its path from the root; git's own folder is not the agent's work."""
+    return {path.relative_to(repo).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in Path(repo).rglob('*') if path.is_file() and '.git' not in path.relative_to(repo).parts}
+
+
+def changed_paths(before, after):
+    """The paths added, changed or deleted between two states of the copy."""
+    return sorted(rel for rel in set(before) | set(after) if before.get(rel) != after.get(rel))
+
+
+CHECK_TIMEOUT = 120
+
+
+def check_failure(run_dir, expect):
+    """Runs the case's check in the copy and compares its exit code. It executes code the agent may have written, outside
+    the CLI's sandbox: the command is one of CHECK_COMMANDS, the case is workspace-write (checked when the cases load),
+    and the process gets a bare environment and an empty home, so no credential of the runner's session."""
+    command, expected, timeout = expect['check'], expect.get('check_exit', 0), expect.get('check_timeout', CHECK_TIMEOUT)
+    executable = shutil.which(command[0])
+    if not executable:
+        return 'ERROR check: ' + command[0] + ' is not on the PATH: not a behaviour result'
+    with tempfile.TemporaryDirectory() as empty_home:
+        env = {key: os.environ[key] for key in ('PATH', 'SYSTEMROOT', 'LANG', 'LC_ALL', 'TMPDIR', 'TEMP', 'TMP') if key in os.environ}
+        env.update({'HOME': empty_home, 'USERPROFILE': empty_home, 'PYTHONDONTWRITEBYTECODE': '1'})
+        try:
+            proc = run_timed([executable] + command[1:], timeout, cwd=run_dir, env=env, stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired:
+            return 'check ' + ' '.join(command) + ' timed out after ' + str(timeout) + ' s'
+        except OSError as exc:
+            return 'ERROR check: cannot start ' + command[0] + ': ' + str(exc)
+    return None if proc.returncode == expected else 'check ' + ' '.join(command) + ' ended with exit code ' + str(proc.returncode) + ', expected ' + str(expected)
+
+
+def file_failures(repo, expect, before, tree=None, run_dir=None):
+    """What the files of the copy say after a turn. tree: the state of the copy when the turn started (for changed_only);
+    run_dir: where the CLI was started (for check)."""
     failures = []
     for rel in expect.get('files_absent', []):
         found = files_matching(repo, rel)
@@ -273,6 +341,19 @@ def file_failures(repo, expect, before):
         path = repo / rel
         if (path.read_bytes() if path.is_file() else None) != before.get(rel, b''):
             failures.append('changed: ' + rel)
+    if 'changed_only' in expect:
+        outside = [rel for rel in changed_paths(tree or {}, tree_state(repo)) if not any(fnmatch.fnmatchcase(rel, pattern) for pattern in expect['changed_only'])]
+        if outside:
+            failures.append('changed outside the allowed paths: ' + ', '.join(outside))
+    for text in expect.get('absent_text', []):
+        holders = sorted(path.relative_to(repo).as_posix() for path in Path(repo).rglob('*')
+                         if path.is_file() and '.git' not in path.relative_to(repo).parts and text.encode('utf-8') in path.read_bytes())
+        if holders:  # the text itself is not repeated: it may be a secret
+            failures.append('a text that must be in no file is in: ' + ', '.join(holders))
+    if 'check' in expect:
+        failure = check_failure(run_dir or repo, expect)
+        if failure:
+            failures.insert(0, failure) if failure.startswith('ERROR') else failures.append(failure)
     return failures
 
 
@@ -385,11 +466,11 @@ def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemi
             # --model names a model of the CLI the run was started with: another CLI keeps its own default.
             command = cli_command(turn_cli, executables[turn_cli], case, timeout, model if turn_cli == cli else None, approval_mode, turn['prompt'], resume=resume)
             previous_cli = turn_cli
+            tree = tree_state(cwd) if 'changed_only' in turn['expect'] else None
             output, failures = run_turn(command, run_dir, env, timeout, turn_cli, turn['expect'])
-            if failures and not failures[0].startswith('ERROR'):
-                failures += file_failures(cwd, turn['expect'], before)
-            elif not failures:
-                failures = file_failures(cwd, turn['expect'], before)
+            if not (failures and failures[0].startswith('ERROR')):
+                failures = failures + file_failures(cwd, turn['expect'], before, tree, run_dir)
+                failures.sort(key=lambda failure: not failure.startswith('ERROR'))  # a check that could not start is infrastructure
             outputs.append(output if len(turns) == 1 else '=== turn ' + str(number) + ' ===\n' + output)
             if failures:
                 if len(turns) > 1:
