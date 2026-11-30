@@ -131,6 +131,14 @@ class ReviewTests(unittest.TestCase):
             self.assertNotIn('setup-workflow', text)
         self.assertIn('Never ask for a spec or a tracker', skill)
 
+    def test_the_test_facts_script_is_run_once_and_never_retried_another_way(self):
+        # A refused run retried outside the sandbox is denied by a CLI that cannot ask, and the whole answer is lost.
+        facts = next(line for line in skill_text('code-review').splitlines() if 'weakened_tests.py' in line)
+        self.assertIn('Run it once', facts)
+        self.assertIn('is refused (a sandbox, a permission)', facts)
+        self.assertIn('do not run it again another way (never outside the sandbox)', facts)
+        self.assertIn('review anyway and add to the limits: "Tests not checked: <reason>"', facts)
+
 
 @unittest.skipUnless(shutil.which('git'), 'git required')
 class ReviewScopeCommandTests(unittest.TestCase):

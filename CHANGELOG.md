@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.24.3 (2026-11-30)
+
+A review no longer loses its answer when the test facts script cannot run.
+
+- **Review** (code-review skill 1.6.1): the script that collects the test facts is run once. When it is missing, fails, is refused (a sandbox, a permission) or returns an error, the agent no longer runs it again another way, never outside the sandbox: it reviews anyway and writes "Tests not checked: <reason>" in the limits. Before, an agent whose sandbox could not read the script ran it again outside the sandbox; a CLI that cannot ask for the permission (a run without a person, with the `protected-paths` guardrail on) refused it and returned no answer at all.
+- **Tests**: `tests/test_workflow_content.py` checks the sentence.
+
 ## 4.24.2 (2026-11-22)
 
 The kit-command guardrail reads quotes as a shell does.

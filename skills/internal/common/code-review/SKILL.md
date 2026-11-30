@@ -3,7 +3,7 @@ name: code-review
 description: "Review changes, committed or not: the branch's commits, the staged and unstaged changes and the new files, by default; or a narrower scope the person names. Finds bugs, security issues, breaks of the repo's standards and of the spec when there is one, ranked on one severity scale. Use when the person asks to review their work, a branch, a PR or MR, or \"what changed since X\"; /review runs it."
 metadata:
   aikit-default: "true"
-  aikit-version: "1.6.0"
+  aikit-version: "1.6.1"
   aikit-origin: "upstream"
   aikit-license: "skills/LICENSE-UPSTREAM-MIT"
   aikit-summary: "Review changes, committed or not (branch commits, staged, unstaged, new files), on bugs, security, standards and the spec when one exists; one severity scale."
@@ -28,7 +28,7 @@ git ls-files --others --exclude-standard               # new files not yet added
 
 Read the new files that matter (source, tests, configuration); skip generated output, data dumps and binaries, and say so. State the scope in one line before the findings: "Reviewing N commits since <base>, staged and unstaged changes, K new files". The person can narrow it: "only staged" (`git diff --cached`), "only my local changes" (`git diff HEAD` plus new files), "since <ref>", a path, a commit. Conclude "nothing to review" only when all of the above are empty, never from the commits alone.
 
-Then collect the test facts, before any pass: run `python3 ~/.ai-kit/bin/weakened_tests.py --base <base>` from the repo root (`py -3 $HOME/.ai-kit/bin/weakened_tests.py --base <base>` on Windows). It reads the same scope and prints JSON facts: test files deleted or moved, tests removed, disabled or focused, assertions removed or changed, severities lowered and thresholds relaxed; it judges nothing. Give its output to any review agent you delegate to: they cannot run it. When the person narrowed the scope, keep only the facts on files inside it. If it is missing, fails or returns an `error`, review anyway and add to the limits: "Tests not checked: <reason>". Also add to the limits the files it lists in `files_unreadable`, and, when `files_unrecognized` is above zero, that that many changed test files were checked only for deletion: read their hunks yourself for a skip or an assertion removed.
+Then collect the test facts, before any pass: run `python3 ~/.ai-kit/bin/weakened_tests.py --base <base>` from the repo root (`py -3 $HOME/.ai-kit/bin/weakened_tests.py --base <base>` on Windows). It reads the same scope and prints JSON facts: test files deleted or moved, tests removed, disabled or focused, assertions removed or changed, severities lowered and thresholds relaxed; it judges nothing. Give its output to any review agent you delegate to: they cannot run it. When the person narrowed the scope, keep only the facts on files inside it. Run it once: if it is missing, fails, is refused (a sandbox, a permission) or returns an `error`, do not run it again another way (never outside the sandbox), review anyway and add to the limits: "Tests not checked: <reason>". Also add to the limits the files it lists in `files_unreadable`, and, when `files_unrecognized` is above zero, that that many changed test files were checked only for deletion: read their hunks yourself for a skip or an assertion removed.
 
 ## 2. What the change should do
 
