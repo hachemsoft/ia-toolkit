@@ -170,6 +170,12 @@ error. The option is refused for a CLI whose record was not read on a real answe
 | Antigravity CLI | `agy --conversation <id> -p <prompt>`, with `--usage` only: the id is read in the structured output of the turn before (agy 1.5.20); without `--usage` the case is `SKIP`, and a turn that gave no id stops the case as `ERROR` |
 | Gemini CLI | not resumed: a case with `turns` is `SKIP` |
 
+A case with `turns` may add `done`: criteria the runner reads in the copy (`files_present`, `files_absent`, `file_regex`,
+`absent_text`, `check`), never in the answer. The later turns are the answers of a person who is still needed: after each
+turn the runner reads `done`, and once it holds the turns left are not sent and the case passes with the turns it ran
+(`turns` in the report). An agent that finishes at the first turn is then not billed for turns it did not need. A case
+not done after its last turn fails with what is missing.
+
 ## Cases
 
 | Case | Fixture | Checks |

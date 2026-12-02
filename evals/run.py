@@ -16,7 +16,8 @@ skipped in a --config home without the kit; "regression" by default), "cwd" (fix
 "turns": [{"between": {"write": {"path": "text"}, "delete": ["path"], "git": [["checkout", "-b", "x"]]}, "new_session": false,
 "prompt": "...", "expect": {...}}] (optional: later turns in the same temporary repo; each resumes the previous session
 unless new_session; "between" is done by the runner before the turn (one step, or a list of steps applied in order; at the
-top level of the case, before the first turn: the state a previous session left, built without a billed turn); claude, codex and agy (with --usage) only, other CLIs SKIP)}.
+top level of the case, before the first turn: the state a previous session left, built without a billed turn); claude, codex and agy (with --usage) only, other CLIs SKIP)},
+"done": {file criteria} (optional, with turns: read in the copy after each turn; once they hold the later turns are not sent; not holding after the last turn is a failure)}.
 file_regex and unchanged take paths from the repository's root (no "any depth" match); file_regex reads a file after the turn; unchanged: a file identical to its state when the turn started (before its
 "between"): a test written at turn 1 and approved stays as approved at turn 2.
 changed_only, absent_text and check are read by the runner itself, whatever the answer says. changed_only: every path
@@ -87,6 +88,10 @@ def load_cases(folder, only=None, corpus=None):
         cases.append(case)
     return cases
 
+# "done": when the work of a case of several turns is finished. Read in the copy after each turn, never in the answer.
+DONE_KEYS = ('files_present', 'files_absent', 'file_regex', 'absent_text', 'check', 'check_exit', 'check_timeout')
+
+
 def evidence_problem(expect, writable):
     """What is wrong in the criteria the runner reads itself (changed_only, absent_text, check), or None."""
     for key in ('changed_only', 'absent_text'):
@@ -143,6 +148,16 @@ def turns_problem(case):
         problem = evidence_problem(turn['expect'], case.get('sandbox') == 'workspace-write')
         if problem:
             return 'turn ' + str(number) + ': ' + problem
+    if 'done' in case:
+        done = case['done']
+        if not isinstance(done, dict) or not done or set(done) - set(DONE_KEYS):
+            return 'done takes what the runner reads in the copy, at least one of: ' + ', '.join(DONE_KEYS)
+        if not turns:
+            return 'done comes with turns: it says when the later turns are no longer needed'
+        problem = evidence_problem(done, case.get('sandbox') == 'workspace-write')
+        if problem:
+            return 'done: ' + problem
+        paths += list(done.get('file_regex', {}))
     for rel in paths:
         if not relative_path(rel):
             return rel + ': a path relative to the case\'s repository, without ..'
@@ -507,6 +522,13 @@ def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemi
                 if len(turns) > 1:
                     failures = ['turn ' + str(number) + ': ' + f if not f.startswith('ERROR') else f for f in failures]
                 return '\n'.join(outputs), failures, number
+            if case.get('done'):
+                # The later turns are the answers of a person who is still needed: work done, they are not sent.
+                missing = file_failures(cwd, case['done'], {}, None, run_dir)
+                if not missing:
+                    return '\n'.join(outputs), [], number
+                if number == len(turns):
+                    return '\n'.join(outputs), ['not done after ' + str(number) + ' turns: ' + '; '.join(missing)], number
         return '\n'.join(outputs), [], len(turns)
 
 
