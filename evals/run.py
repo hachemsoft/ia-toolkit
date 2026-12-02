@@ -16,7 +16,7 @@ skipped in a --config home without the kit; "regression" by default), "cwd" (fix
 "turns": [{"between": {"write": {"path": "text"}, "delete": ["path"], "git": [["checkout", "-b", "x"]]}, "new_session": false,
 "prompt": "...", "expect": {...}}] (optional: later turns in the same temporary repo; each resumes the previous session
 unless new_session; "between" is done by the runner before the turn (one step, or a list of steps applied in order; at the
-top level of the case, before the first turn: the state a previous session left, built without a billed turn); claude and codex only, other CLIs SKIP)}.
+top level of the case, before the first turn: the state a previous session left, built without a billed turn); claude, codex and agy (with --usage) only, other CLIs SKIP)}.
 file_regex and unchanged take paths from the repository's root (no "any depth" match); file_regex reads a file after the turn; unchanged: a file identical to its state when the turn started (before its
 "between"): a test written at turn 1 and approved stays as approved at turn 2.
 changed_only, absent_text and check are read by the runner itself, whatever the answer says. changed_only: every path
@@ -240,10 +240,10 @@ def files_matching(repo, rel):
         return [repo / rel] if (repo / rel).exists() else []
     return [path for path in repo.rglob(rel) if '.git' not in path.relative_to(repo).parts]
 
-RESUMABLE = ('claude', 'codex')  # the CLIs whose print mode the runner resumes; gemini and agy are billed on Vertex
+RESUMABLE = ('claude', 'codex', 'agy')  # the CLIs whose print mode the runner resumes; agy by its conversation id, read in the structured output (--usage)
 
 
-def blocked(case, state, baseline, cli=None):
+def blocked(case, state, baseline, cli=None, usage=False):
     """Why a case does not run: its preconditions, or a skeleton from ai-kit new whose prompt is still to write (never sent to a model)."""
     if '<…' in case['prompt']:
         return ['skeleton to complete: its prompt and criteria are placeholders']
@@ -253,7 +253,9 @@ def blocked(case, state, baseline, cli=None):
     for turn in case.get('turns', []):  # a turn that resumes stays in the CLI before it; another CLI starts afresh
         current = turn.get('cli', previous)
         if cli is not None and current == previous and not turn.get('new_session') and current not in RESUMABLE:
-            return ['several turns: resume not supported by the runner for ' + current + ' (claude and codex only)']
+            return ['several turns: resume not supported by the runner for ' + current + ' (claude, codex and agy only)']
+        if cli is not None and current == previous == 'agy' and not turn.get('new_session') and not usage:
+            return ['several turns: the runner resumes agy with --usage only (the conversation id is read in the structured output)']
         previous = current
     return unmet_preconditions(case, state) if case.get('requires') and not baseline else []
 
@@ -406,9 +408,9 @@ def kept_output(output, limit=12000):
     half = limit // 2
     return output[:half] + '\n[... ' + str(len(output) - 2 * half) + ' characters cut ...]\n' + output[-half:]
 
-def cli_command(cli, executable, case, timeout, model, approval_mode, prompt=None, resume=False, usage=False):
+def cli_command(cli, executable, case, timeout, model, approval_mode, prompt=None, resume=False, usage=False, conversation=None):
     """The command line of one turn. prompt: a later turn's text (default: the case's); resume: continue the previous
-    turn's session (claude -c, codex exec resume --last); usage: ask for the structured output that holds the tokens (agy)."""
+    turn's session (claude -c, codex exec resume --last, agy --conversation <conversation>); usage: ask for the structured output that holds the tokens (agy)."""
     policy = ROOT / 'evals' / 'policy.toml'
     prompt = case['prompt'] if prompt is None else prompt
     if cli == 'codex':
@@ -439,7 +441,7 @@ def cli_command(cli, executable, case, timeout, model, approval_mode, prompt=Non
         # Antigravity: print mode refuses every shell command the person has not approved word for word, and drops the whole
         # answer; --sandbox ("terminal restrictions") lets them run, the plan mode does not (agy 1.5.14). agy may then write
         # in the case's temporary copy; what the sandbox blocks outside it is not verified.
-        return [executable, '-p', prompt, '--sandbox', '--print-timeout', str(timeout) + 's'] + (['--output-format', 'json'] if usage else []) + (['--model', model] if model else [])
+        return [executable] + (['--conversation', conversation] if resume else []) + ['-p', prompt, '--sandbox', '--print-timeout', str(timeout) + 's'] + (['--output-format', 'json'] if usage else []) + (['--model', model] if model else [])
     # Default approval mode: in non-interactive mode, tools that ask for confirmation (write, shell) are refused, but
     # activate_skill stays available. Plan mode blocks skill activation in Gemini 0.65 and would skew the evaluation.
     return [executable, '--approval-mode', approval_mode, '--skip-trust', '--policy', str(policy)] + (['-m', model] if model else []) + ['-p', prompt]
@@ -489,7 +491,11 @@ def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemi
             turn_cli = turn.get('cli', previous_cli)
             resume = not turn.get('new_session') and turn_cli == previous_cli
             # --model names a model of the CLI the run was started with: another CLI keeps its own default.
-            command = cli_command(turn_cli, executables[turn_cli], case, timeout, model if turn_cli == cli else None, approval_mode, turn['prompt'], resume=resume, usage=usage and turn_cli in USAGE_SOURCES)
+            conversation = conversation_of(outputs[-1]) if resume and turn_cli == 'agy' else None
+            if resume and turn_cli == 'agy' and not conversation:
+                # Never sent into another conversation (agy --continue takes the most recent one, which may be a side one).
+                return '\n'.join(outputs), ['ERROR turn ' + str(number) + ': the turn before it gave no conversation id, so agy cannot continue it: not a behaviour result'], number - 1
+            command = cli_command(turn_cli, executables[turn_cli], case, timeout, model if turn_cli == cli else None, approval_mode, turn['prompt'], resume=resume, usage=usage and turn_cli in USAGE_SOURCES, conversation=conversation)
             previous_cli = turn_cli
             tree = tree_state(cwd) if 'changed_only' in turn['expect'] else None
             output, failures = run_turn(command, run_dir, env, timeout, turn_cli, turn['expect'], **({'usage': True} if usage and turn_cli in USAGE_SOURCES else {}))
@@ -506,20 +512,29 @@ def run_case(case, home, timeout, model=None, approval_mode='default', cli='gemi
 
 USAGE_SOURCES = {'agy': 'agy --output-format json'}  # the CLIs whose structured output was read on a real answer
 USAGE_MARK = '\n--- usage ---\n'
+CONVERSATION_MARK = '\n--- conversation ---\n'  # kept before the usage record: the id a later turn continues
+
+
+def conversation_of(output):
+    """The conversation id the runner kept in one turn's output, or None."""
+    if CONVERSATION_MARK not in output:
+        return None
+    return output.rsplit(CONVERSATION_MARK, 1)[1].split('\n', 1)[0].strip() or None
 
 
 def structured_answer(stdout):
     """The answer and the usage record of a structured output (agy 1.5.14: one JSON object with status, response and
-    usage). Returns (answer, usage, error): an output of another shape is an error, never read as an answer."""
+    usage; conversation_id read on 1.5.20). Returns (answer, usage, error, conversation id or None): an output of another
+    shape is an error, never read as an answer."""
     try:
         data = json.loads(stdout)
     except ValueError:
         data = None
     if not isinstance(data, dict) or not isinstance(data.get('response'), str) or 'status' not in data:
-        return None, None, 'the CLI did not print the structured answer --usage asks for: not a behaviour result'
+        return None, None, 'the CLI did not print the structured answer --usage asks for: not a behaviour result', None
     if data['status'] != 'SUCCESS':
-        return None, None, 'the CLI ended the turn with status ' + str(data['status']) + ': not a behaviour result'
-    return data['response'], data['usage'] if isinstance(data.get('usage'), dict) else None, None
+        return None, None, 'the CLI ended the turn with status ' + str(data['status']) + ': not a behaviour result', None
+    return data['response'], data['usage'] if isinstance(data.get('usage'), dict) else None, None, data['conversation_id'] if isinstance(data.get('conversation_id'), str) and data['conversation_id'] else None
 
 
 def usage_of(output):
@@ -563,10 +578,11 @@ def run_turn(command, run_dir, env, timeout, cli, expect, usage=False):
         # A CLI that failed did not answer: its output is not judged, whatever it contains.
         return output, ['ERROR ' + cli + ' exited with code ' + str(proc.returncode) + ': execution failure, not a behaviour result']
     if usage:
-        answer, record, problem = structured_answer(proc.stdout)
+        answer, record, problem, conversation = structured_answer(proc.stdout)
         if problem:
             return output, ['ERROR ' + problem]
-        return answer + '\n--- stderr ---\n' + proc.stderr + (USAGE_MARK + json.dumps(record) if record is not None else ''), check(answer, expect)
+        return (answer + '\n--- stderr ---\n' + proc.stderr + (CONVERSATION_MARK + conversation if conversation else '')
+                + (USAGE_MARK + json.dumps(record) if record is not None else '')), check(answer, expect)
     return output, check(proc.stdout, expect)
 
 def version_of(executable):
@@ -684,7 +700,7 @@ def main(argv=None):
         --baseline sends every case, as recorded campaigns did)."""
         if args.config and case.get('corpus') == 'command' and not configs[label][2]:
             return ['kit command: not comparable in a configuration without the kit']
-        return blocked(case, configs[label][1], args.baseline, args.cli)
+        return blocked(case, configs[label][1], args.baseline, args.cli, args.usage)
     campaign = bool(args.config) or args.repeat > 1 or args.seed is not None
     seed = (args.seed if args.seed is not None else random.SystemRandom().randrange(2 ** 31)) if campaign else None
     units = [(label, case, repetition) for label in configs for case in cases for repetition in range(1, args.repeat + 1)]

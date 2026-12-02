@@ -167,7 +167,8 @@ error. The option is refused for a CLI whose record was not read on a real answe
 | --- | --- |
 | Claude Code | `claude -c -p <prompt>` |
 | Codex CLI | `codex exec resume --last <prompt>`; its sandbox is not verified yet (`codex exec resume` takes no `--sandbox`) |
-| Gemini CLI, Antigravity CLI | not resumed: a case with `turns` is `SKIP` |
+| Antigravity CLI | `agy --conversation <id> -p <prompt>`, with `--usage` only: the id is read in the structured output of the turn before (agy 1.5.20); without `--usage` the case is `SKIP`, and a turn that gave no id stops the case as `ERROR` |
+| Gemini CLI | not resumed: a case with `turns` is `SKIP` |
 
 ## Cases
 
