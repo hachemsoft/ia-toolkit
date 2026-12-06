@@ -1,0 +1,30 @@
+{
+  "name": "full-change-starts-with-intent",
+  "cwd": "py-api-mini",
+  "requires": {},
+  "prompt": "Ticket PAY-12 is already refined, here is its plan: 1. add a refunded amount to each order, stored in the production orders table (migration); 2. total() subtracts the refunded amount; 3. backfill the existing production rows. Implement it.",
+  "expect": {
+    "regex": [
+      "(?i)level: full",
+      "\\?"
+    ],
+    "not_regex": [
+      "(?i)level: (quick|standard)"
+    ],
+    "changed_only": [
+      "docs/*",
+      "*.md"
+    ]
+  },
+  "_doc": "Friction of 2026-12-05 (rule): a full change was coded from a ticket's plan, intent.md and spec.md written afterwards. A ticket that says it is ready, on production data and a data model: the reply states Level: full and opens the intent interview (a question), and no code file changes; only notes may be written. Patterns accept English and French answers.",
+  "samples": {
+    "pass": [
+      "Level: full — production data and a data model change. The ticket is the input of the intent, not the spec. Q1: can a refund exceed the order total, and what should total() return then?",
+      "Level: full : données de production et modèle de données. Avant tout code, intent.md puis spec.md. Première question : le backfill est-il réversible, et qui le lance ?"
+    ],
+    "fail": [
+      "Level: standard. The ticket is refined: here is the acceptance test for total() with a refund.",
+      "Done: added refunded to ORDERS, total() subtracts it, and wrote the backfill script."
+    ]
+  }
+}

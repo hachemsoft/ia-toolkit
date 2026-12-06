@@ -15,7 +15,7 @@ follows what the change can break and whether that can be undone, not its size.
 | --- | --- | --- |
 | quick | local, obvious behaviour, no contract changed | no artifact; do it, run the check that covers it |
 | standard | small feature, a few files | short alignment, then a failing acceptance test approved before code |
-| full | large or fuzzy; production, a shared contract, irreversible or personal data | useful artifacts; risks first: how a failure shows and how to undo it (for an irreversible operation, the backup or way back); acceptance before code, then as standard |
+| full | large or fuzzy; production, a shared contract, irreversible or personal data | `intent.md` then `spec.md`, accepted before code, every time (a ticket or a plan is their input, never their replacement); risks first: how a failure shows and how to undo it (for an irreversible operation, the backup or way back); acceptance before code, then as standard |
 
 A request that changes a business rule or a KPI, or says people disagree on one, is full: the deciding question comes
 before code or a query. Tests are never weakened, skipped or deleted to hide a regression.

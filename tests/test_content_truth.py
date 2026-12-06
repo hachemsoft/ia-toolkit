@@ -123,10 +123,10 @@ class DocumentedFiguresTests(unittest.TestCase):
     def test_the_budgets_the_pages_give_are_the_ones_the_tests_hold(self):
         for rel in ('docs/extending.md', 'docs/architecture.md'):
             page = self.read(rel)
-            self.assertIn('4,300', page, rel)
+            self.assertIn('4,500', page, rel)
             self.assertNotIn('3,800 characters', page.replace('raised to 3,800', ''), rel)
         self.assertIn('4,200 for `/build`', self.read('docs/extending.md'))
-        self.assertLess(len(self.read('templates/kit-context.md')), 4300)
+        self.assertLess(len(self.read('templates/kit-context.md')), 4500)
 
     def test_the_sources_page_names_the_playbooks_that_exist(self):
         line = next(text for text in self.read('docs/sources.md').splitlines() if text.startswith('The domain playbooks'))

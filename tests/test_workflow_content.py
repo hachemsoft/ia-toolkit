@@ -196,6 +196,31 @@ class WelcomeTests(unittest.TestCase):
         self.assertIn('never as a prerequisite', text)
 
 
+class FullNeedsIntentAndSpecTests(unittest.TestCase):
+    """At the full level, intent.md then spec.md are accepted before any code, every time: a ticket or a plan feeds the
+    interview and never replaces it (a full change was coded from a ticket's plan, the documents written afterwards)."""
+    def test_the_kit_context_requires_both_before_code(self):
+        kit = (ROOT/'templates/kit-context.md').read_text(encoding='utf-8')
+        full = kit[kit.index('**full**'):]
+        full = full[:full.index('\n')]
+        for words in ('`intent.md` then `spec.md`, accepted before code', 'a ticket or a plan is their input, never their replacement',
+                      'start the intent interview yourself', 'an incident keeps to /diagnose'):
+            self.assertIn(words, full, words)
+        self.assertNotIn('useful artifacts', kit)
+
+    def test_build_stops_without_them(self):
+        build = COMMANDS['build']
+        full = build[build.index('Full:'):build.index('Step 2')]
+        self.assertIn('the accepted intent.md and spec.md (missing or not accepted: stop', full)
+        self.assertNotIn('when they exist', full)
+
+    def test_an_eval_case_measures_it_on_files_first(self):
+        import json
+        case = json.loads((ROOT/'evals/cases/50-full-change-starts-with-intent.json').read_text(encoding='utf-8'))
+        self.assertTrue(case['expect'].get('changed_only') is not None or case['expect'].get('files_absent'), 'no file criterion')
+        self.assertTrue(case['samples']['pass'] and case['samples']['fail'])
+
+
 class OwnershipTests(unittest.TestCase):
     """Operational ownership: the level follows the stakes, evidence is told apart from assumption, and a risky change
     says how a failure shows and how it is undone, without adding a step, a file or a technology to the core."""

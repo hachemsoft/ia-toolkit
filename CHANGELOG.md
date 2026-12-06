@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.26.0 (2026-12-06)
+
+At the full level, `intent.md` then `spec.md` come before any code, every time.
+
+- **Ceremony**: the kit context no longer asks a full change for "useful artifacts": it asks for `intent.md` then `spec.md`, accepted before code. A ticket or a plan already written is their input, never their replacement; asked in plain words, the agent starts the intent interview itself; an incident keeps to `/diagnose`. `/build` stops at its full step when they are missing or not accepted. Before, a full change on payments was coded from a ticket's plan and the documents were written afterwards, which also left `/review` with no spec to check the change against. Quick and standard are unchanged.
+- **Budget, raised on purpose**: the kit context goes from 4,300 to 4,500 characters for this rule, about 35 more words at every session. `/build` keeps its budget.
+- **Evals**: case `full-change-starts-with-intent` (a ticket said ready, on production data: `Level: full`, a question, no code file changed); written, not run.
+- **Tests**: `tests/test_workflow_content.py` (the rule in the context, the stop in `/build`, the case's file criterion).
+
 ## 4.25.0 (2026-12-06)
 
 `/ship` becomes `/deliver`; three rules added to existing skills: where data becomes trusted, what a duplicate is, what a repeated operation does.
