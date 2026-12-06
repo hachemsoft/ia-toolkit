@@ -12,6 +12,6 @@ are defined once, in the kit context. A small question gets a direct answer, wit
 | Build | `/design` | codebase-design, prototype | interface sketch or prototype | optional |
 | Test | `/test` | tdd | verification output | default |
 | Deploy | `/review` | code-review | review findings | default |
-| Deploy | `/ship` | mr | MR description | default |
+| Deploy | `/deliver` | mr | MR description | default |
 | Maintain | `/diagnose` | diagnosing-bugs | root cause + regression test | default |
 | Maintain | `/triage` | ticket-sorting | agent-ready issues | optional |

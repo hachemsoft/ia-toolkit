@@ -24,13 +24,19 @@ class CommandTests(unittest.TestCase):
    for s in c['skills']:self.assertIn(c['skills'][0],catalog)
   builtin={'plan','init','help','memory','skills','commands','agents','mcp','clear','compress','chat','tools','settings','stats','quit','auth','about','bug','copy','directory','docs','editor','extensions','hooks','ide','model','permissions','policies','privacy','restore','resume','rewind','setup-github','shells','terminal-setup','theme','upgrade','vim'}
   self.assertFalse(names&builtin,names&builtin)
+  # a name another CLI took for a command of its own, with another effect (commit, push, pull request): never a kit command.
+  self.assertFalse(names&{'ship'},'a kit command is named like a built-in command of a CLI')
+ def test_no_installed_text_names_the_old_ship_command(self):
+  # /ship became /deliver (4.25.0): what is installed, the generated workflows and the README name no /ship.
+  files=[ROOT/'README.md']+[p for d in ('commands','skills','agents','templates','context','workflows') for p in sorted((ROOT/d).rglob('*.md'))]
+  self.assertEqual([p.relative_to(ROOT).as_posix() for p in files if '/ship' in p.read_text(encoding='utf-8')],[])
  def test_catalog_categories(self):
   for k,v in skill_catalog(ROOT).items():
    if 'replaced_by' not in v:self.assertIn(v['category'],('workflow','tool','domain','reference','setup'),k)
  def test_commands_installed_per_profile(self):
   self.run_kit();self.assertTrue(self.cmd('intent').exists());self.assertTrue(self.cmd('learn').exists());self.assertFalse(self.cmd('ask').exists());self.assertTrue(self.cmd('review').exists());self.assertTrue(self.cmd('spec').exists());self.assertFalse(self.cmd('design').exists());self.assertFalse(self.cmd('triage').exists())
   # the Core default commands for everyone (the analyst role adds none of its own).
-  self.assertEqual(sorted(p.stem for p in (self.home/'.gemini/commands').glob('*.toml')),['build','diagnose','explain','friction','guide','intent','learn','me','research','retro','review','ship','spec','test'])
+  self.assertEqual(sorted(p.stem for p in (self.home/'.gemini/commands').glob('*.toml')),['build','deliver','diagnose','explain','friction','guide','intent','learn','me','research','retro','review','spec','test'])
   self.assertIn('.gemini/commands/intent.toml',read_json(self.home/'.ai-kit/state.json')['files'])
   self.run_kit('data-developer');self.assertTrue(self.cmd('design').exists());self.assertTrue(self.cmd('triage').exists());self.assertTrue(self.cmd('review').exists());self.assertFalse(self.cmd('ask').exists())
  def test_command_removed_when_skill_disabled(self):
@@ -41,7 +47,7 @@ class CommandTests(unittest.TestCase):
   self.run_kit()
   self.assertEqual(p.read_text(encoding='utf-8'),'prompt = "mine"\n');self.assertTrue(self.cmd('ai-kit-intent').is_file())
  def test_modified_command_blocks(self):
-  self.run_kit();self.cmd('ship').write_text('prompt = "edited"\n',encoding='utf-8')
+  self.run_kit();self.cmd('deliver').write_text('prompt = "edited"\n',encoding='utf-8')
   with self.assertRaises(KitError):self.run_kit('data-developer')
  def test_selected_commands_requires_all_skills(self):
   m=[{'name':'x','category':'tool','skills':['a','b']},{'name':'y','category':'tool','skills':['a']},{'name':'z','category':'tool','skills':['a']}]

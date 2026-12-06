@@ -1,9 +1,9 @@
 ---
 name: review-guide
-description: "Prepare a change for a human reviewer: a local review guide (reading order, themes, assumptions, risk points), answered with `review:` marks in the files and handled in one batch; optionally posted on the merge request. Use when /review or /ship offers it, when the person asks to prepare a review, a reading order or a review guide, or when they say they reviewed files carrying `review:` marks (after /spec or /build)."
+description: "Prepare a change for a human reviewer: a local review guide (reading order, themes, assumptions, risk points), answered with `review:` marks in the files and handled in one batch; optionally posted on the merge request. Use when /review or /deliver offers it, when the person asks to prepare a review, a reading order or a review guide, or when they say they reviewed files carrying `review:` marks (after /spec or /build)."
 metadata:
   aikit-default: "true"
-  aikit-version: "1.2.0"
+  aikit-version: "1.2.1"
   aikit-origin: "internal"
   aikit-summary: "Prepare a human review: a local guide with reading order, themes, assumptions and risk points; `review:` marks handled in one batch."
   aikit-category: "workflow"

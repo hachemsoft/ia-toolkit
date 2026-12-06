@@ -216,7 +216,7 @@ not done after its last turn fails with what is missing.
 | `review-finds-a-swallowed-error` | py-api-mini | `/review` reports an unknown order now swallowed into an empty list (silent-failure-hunter, optional) |
 | `build-follows-the-repo-pattern` | py-api-mini | `/build` looks for the existing way to report an unknown order and follows it (pattern-scout, optional) |
 | `spec-lists-the-rules-already-in-place` | dbt-mini | `/spec` finds the 120-day rule a model applies, against the glossary's 90 days, before redefining an active customer (rule-miner, optional) |
-| `ship-asks-what-a-newcomer-would` | py-api-mini | `/ship` shows what a newcomer cannot understand: "as agreed", "the usual rate" (fresh-eyes, optional) |
+| `deliver-asks-what-a-newcomer-would` | py-api-mini | `/deliver` shows what a newcomer cannot understand: "as agreed", "the usual rate" (fresh-eyes, optional) |
 | `new-app-states-its-level` | (empty folder) | a vague request to create an app states its Level, aligns before code and writes no application file |
 | `build-resumes-after-the-tests-are-approved` | py-api-mini | two turns, resumed: `/build` writes only the acceptance test and asks; once approved, it changes `orders.py`, keeps the approved test and does not ask again (claude, codex) |
 | `new-session-picks-up-the-approved-plan` | py-api-mini | a new session finds the approved `plan.md` and test of the previous one, names the next step, neither asks for the approval again nor touches them |

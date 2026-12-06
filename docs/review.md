@@ -101,7 +101,7 @@ its position and strongest objection right after the scope line, or "Position: n
 
 ## A review guide for the person
 
-At the standard and full levels, `/review` and `/ship` offer a review guide (skill `review-guide`): `review-guide.md` in
+At the standard and full levels, `/review` and `/deliver` offer a review guide (skill `review-guide`): `review-guide.md` in
 the change folder, local and git-ignored, with a reading order, the hunks grouped by theme, the change's assumptions, the
 risk points and what to skim. It is for the person; the review agents never see it before their pass.
 

@@ -1,5 +1,5 @@
 ---
-name: ship
+name: deliver
 description: "Deploy: write the merge request body: visual summary, evidence, merge danger"
 category: workflow
 stage: Deploy

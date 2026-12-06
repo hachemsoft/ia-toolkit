@@ -16,7 +16,7 @@ from installer.resolve import agent_catalog, skill_catalog  # noqa: E402
 
 PAGE = ROOT/'docs/getting-started.md'
 START, END = '<!-- selection-table:start -->', '<!-- selection-table:end -->'
-WORKFLOW = ('intent', 'spec', 'build', 'test', 'review', 'ship', 'diagnose')
+WORKFLOW = ('intent', 'spec', 'build', 'test', 'review', 'deliver', 'diagnose')
 
 
 def table():

@@ -38,7 +38,7 @@ flowchart LR
     P["<b>Plan</b><br/>/intent"] -->|intent.md| D["<b>Design</b><br/>/spec"]
     D -->|spec.md| B["<b>Build</b><br/>/build"]
     B -->|diff + tests| T["<b>Test</b><br/>/test"]
-    T -->|real output| R["<b>Deploy</b><br/>/review · /ship"]
+    T -->|real output| R["<b>Deploy</b><br/>/review · /deliver"]
     R -->|findings · MR text| M["<b>Maintain</b><br/>/diagnose"]
     M -.->|"structural cause:<br/>a new intent.md"| P
 ```
@@ -85,7 +85,7 @@ flowchart LR
 | `/build` | tdd (acceptance tests), code-review (on the whole change) | verifier (final checks, and the proof that the acceptance tests fail without the code); pattern-scout through code-change when installed |
 | `/test` | tdd | none |
 | `/review` | code-review | code-reviewer, security-reviewer and doubter on a change at risk, plus contribution-auditor for agent configuration; doubter and blast-radius in `full` mode; domain reviewers when installed ([review](review.md)) |
-| `/ship` | mr (merge request text) | fresh-eyes when installed |
+| `/deliver` | mr (merge request text) | fresh-eyes when installed |
 | `/diagnose` | diagnosing-bugs | none |
 
 Three details that matter when you extend the kit:

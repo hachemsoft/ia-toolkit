@@ -2,11 +2,13 @@
 
 ## 4.25.0 (2026-12-06)
 
-Three rules added to existing skills: where data becomes trusted, what a duplicate is, what a repeated operation does.
+`/ship` becomes `/deliver`; three rules added to existing skills: where data becomes trusted, what a duplicate is, what a repeated operation does.
 
+- **Commands**: `/ship` is renamed `/deliver`, with no alias: a CLI now has a built-in command named `/ship` that commits, pushes and opens a pull request, where the kit's command only writes the merge request description and pushes nothing. Same prompt, same step (Deploy), same skill (mr). Type `/deliver` after `ai-kit sync`; routing 1.0.6 and review-guide 1.2.1 name it; the eval case is `deliver-asks-what-a-newcomer-would`.
 - **Design** (codebase-design skill 1.1.0): a principle on validation. External data is parsed and validated where it enters the module; behind that entry point the guarantees are relied on, not checked again; it is validated again when it passes into another zone of trust or when a transformation can break them. A trust entry point is told apart from a seam, and the principle alone is never a reason to delete a check.
 - **Review** (code-review skill 1.7.0): the Security pass checks, for changed input handling, where external data becomes trusted and whether later transformations keep its guarantees; a missing validation is reported with a concrete invalid input and its consequence, not asked for in every internal function. The Duplicated Code smell is code that expresses the same rule and should change together: similar syntax alone is no longer a reason to extract. No new pass, agent or severity.
 - **Application code** (code-change skill 1.2.0): a change that affects retries, replay or persistent writes states what happens when the same operation runs twice or resumes after a partial failure, following the operation's contract (idempotence is not imposed). At the standard and full levels the existing tests that prove it are named, or one focused test is added at an agreed seam under the usual approval; local fixtures and existing test doubles only; recovery that cannot be checked locally is reported as a gap. The quick level is unchanged.
+- **Tests**: `tests/test_commands.py` refuses a kit command named `ship` and any `/ship` left in the installed content, the workflows or the README.
 
 ## 4.24.3 (2026-11-30)
 

@@ -22,12 +22,12 @@ class UsageTests(unittest.TestCase):
   self.write_session('s1',[msg('user',now,displayContent="[{'text': '/intent idea'}]"),msg('gemini',now,toolCalls=[{'name':'activate_skill','args':{'name':'grill-with-docs'}},{'name':'ai-kit-verifier','args':{}}]),msg('user',now,displayContent="[{'text': 'hello /intent in a sentence'}]"),msg('error',now,content='x')])
   text,rep=self.run_usage()
   self.assertEqual(rep['commands'],{'intent':1});self.assertEqual(rep['skills'],{'grill-with-docs':1});self.assertEqual(rep['agents'],{'ai-kit-verifier':1});self.assertEqual(rep['errors'],1);self.assertEqual(rep['sessions'],1)
-  self.assertIn('intent',rep['unused_commands'] and [] or ['intent']);self.assertNotIn('intent',rep['unused_commands']);self.assertIn('ship',rep['unused_commands']);self.assertFalse(rep['enough_data']);self.assertIn('Not enough data',text)
+  self.assertIn('intent',rep['unused_commands'] and [] or ['intent']);self.assertNotIn('intent',rep['unused_commands']);self.assertIn('deliver',rep['unused_commands']);self.assertFalse(rep['enough_data']);self.assertIn('Not enough data',text)
  def test_old_sessions_ignored(self):
   old=datetime.now(timezone.utc)-timedelta(days=100)
-  self.write_session('old',[msg('user',old,displayContent="[{'text': '/ship'}]")])
+  self.write_session('old',[msg('user',old,displayContent="[{'text': '/deliver'}]")])
   text,rep=self.run_usage();self.assertEqual(rep['sessions'],0);self.assertEqual(rep['commands'],{})
-  text,rep=self.run_usage(since_days=200);self.assertEqual(rep['commands'],{'ship':1})
+  text,rep=self.run_usage(since_days=200);self.assertEqual(rep['commands'],{'deliver':1})
  def test_recommendations_when_enough_data(self):
   now=datetime.now(timezone.utc)
   for i in range(10):
@@ -37,7 +37,7 @@ class UsageTests(unittest.TestCase):
   self.assertIn('teach',c);self.assertNotIn('grill-with-docs',c);self.assertNotIn('grilling',c);self.assertNotIn('domain-modeling',c);self.assertNotIn('sql-review',c);self.assertIn('Candidates to remove from the core',text)
  def test_agy_history_counted(self):
   import time;now=int(time.time()*1000);h=self.home/'.gemini/antigravity-cli/history.jsonl';h.parent.mkdir(parents=True,exist_ok=True)
-  h.write_text('\n'.join([json.dumps({'display':'/intent idea','timestamp':now,'conversationId':'c1'}),json.dumps({'display':'hello','timestamp':now,'conversationId':'c1'}),json.dumps({'display':'/ship','timestamp':now-200*86400*1000,'conversationId':'old'}),'not json']),encoding='utf-8')
+  h.write_text('\n'.join([json.dumps({'display':'/intent idea','timestamp':now,'conversationId':'c1'}),json.dumps({'display':'hello','timestamp':now,'conversationId':'c1'}),json.dumps({'display':'/deliver','timestamp':now-200*86400*1000,'conversationId':'old'}),'not json']),encoding='utf-8')
   text,rep=self.run_usage();self.assertEqual(rep['commands'],{'intent':1});self.assertEqual(rep['sessions'],1);self.assertEqual(rep['prompts'],2)
  def test_requires_installation(self):
   with tempfile.TemporaryDirectory() as tmp:
@@ -65,7 +65,7 @@ class ObservabilityTests(unittest.TestCase):
   self.assertEqual((rep['sessions'],rep['prompts']),(10,50));self.assertTrue(rep['enough_data'])
   self.assertEqual(rep['core_candidates_to_demote'],[]);self.assertEqual(rep['unused_skills'],[]);self.assertEqual(rep['unused_agents'],[])
   self.assertIn('tdd',rep['not_observable']['skills']);self.assertIn('ai-kit-verifier',rep['not_observable']['agents'])
-  self.assertEqual(rep['commands'],{'intent':10});self.assertIn('ship',rep['unused_commands'])  # commands are visible in the prompts
+  self.assertEqual(rep['commands'],{'intent':10});self.assertIn('deliver',rep['unused_commands'])  # commands are visible in the prompts
   self.assertIn('Not observable: skills',text);self.assertNotIn('Candidates to remove',text)
  def test_each_adapter_declares_what_it_observes(self):
   from installer.adapters import ADAPTERS

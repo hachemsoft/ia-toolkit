@@ -76,7 +76,7 @@ class ReviewGuideTests(unittest.TestCase):
             self.assertIn(words, skill)
 
     def test_the_commands_offer_the_guide_and_the_marks(self):
-        for rel in ('commands/review.md', 'commands/ship.md'):
+        for rel in ('commands/review.md', 'commands/deliver.md'):
             with self.subTest(command=rel):
                 self.assertIn('At the standard and full levels, offer in one line a review guide', read(rel))
         for rel in ('commands/spec.md', 'commands/build.md'):

@@ -3,7 +3,7 @@ name: routing
 description: "Kit router: which command, which tool and what level of ceremony for the situation described. Triggers: which skill for, where do I start, how do we do this here, guide, help with the workflow."
 metadata:
   aikit-default: "true"
-  aikit-version: "1.0.5"
+  aikit-version: "1.0.6"
   aikit-origin: "internal"
   aikit-summary: "Which command, which tool and what level of ceremony for the situation: kit router."
   aikit-category: "tool"
@@ -32,8 +32,8 @@ Propose only the commands listed under "Commands" in the kit context (00_KIT.md)
 | --- | --- | --- | --- |
 | Small local change (label, typo, condition) | quick | do it, run the check that covers it | none; `/test` if the repo has tests |
 | Visual or exploratory | quick | iterate with the agent, look, start again | `/design` for a throwaway prototype |
-| Small feature | standard | short alignment in the conversation, then test-first | `/build`, `/test`, `/ship` |
-| Large or fuzzy | full | intent, spec, plan, verification between phases | `/intent`, `/spec`, `/build` per slice, `/review`, `/ship` |
+| Small feature | standard | short alignment in the conversation, then test-first | `/build`, `/test`, `/deliver` |
+| Large or fuzzy | full | intent, spec, plan, verification between phases | `/intent`, `/spec`, `/build` per slice, `/review`, `/deliver` |
 | Production, a shared contract, a data model, irreversible or personal data | full | everything above, full review | `/review full`, guardrails active |
 
 ## The steps and their artifacts
@@ -41,7 +41,7 @@ Propose only the commands listed under "Commands" in the kit context (00_KIT.md)
 - `/spec` → `spec.md` (Design). `/design` for the shape of a module or a prototype.
 - `/build <task>` → code and tests, one slice at a time; `plan.md` for a full change (Build).
 - `/test` → actual output of the checks (Test).
-- `/review [base|staged|local] [quick|full]` → ranked findings on everything that changed, committed or not (Deploy). `/ship` → the merge or pull request description, in the repo's format.
+- `/review [base|staged|local] [quick|full]` → ranked findings on everything that changed, committed or not (Deploy). `/deliver` → the merge or pull request description, in the repo's format.
 - `/diagnose <symptom>` → proven cause and regression test (Maintain). `/triage` for incoming tickets.
 
 ## The tools, at any time

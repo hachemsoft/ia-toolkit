@@ -35,7 +35,7 @@ The SDLC commands. `workflows/sdlc.md` is the same table, generated from `comman
 | Build | `/design` | optional | interface sketch or prototype | module shapes compared (codebase-design), or a throwaway prototype |
 | Test | `/test` | default | real output of the checks | what changed and what depends on it; pastes the output (tdd) |
 | Deploy | `/review` | default | ranked findings | committed and uncommitted changes, six passes, one severity scale; a change at risk gets independent reviewers; `quick` or `full` ([review](review.md)) (code-review) |
-| Deploy | `/ship` | default | merge request description | visual summary, evidence, merge danger; pushes nothing (mr) |
+| Deploy | `/deliver` | default | merge request description | visual summary, evidence, merge danger; pushes nothing (mr) |
 | Maintain | `/diagnose` | default | root cause and regression test | red/green signal before any fix (diagnosing-bugs) |
 | Maintain | `/triage` | optional | agent-ready issues | triage state machine for incoming tickets (ticket-sorting) |
 
@@ -128,7 +128,7 @@ Each CLI's native sub-agents, installed as `ai-kit-<name>`. They inherit the ses
 | silent-failure-hunter | optional | errors a change swallows, fallbacks that hide an outage, return codes ignored, rows that vanish in SQL (`/review` when not quick, merged into Bugs) |
 | pattern-scout | optional | before code: two or three places that already do the same thing and their convention (`/build`, through code-change) |
 | rule-miner | optional | before a business rule or a KPI changes: the rules already in the code, as Given / When / Then (`/spec`, kpi-definition) |
-| fresh-eyes | optional | reads a spec or an MR description as a newcomer and lists what it cannot understand (`/spec`, `/ship`) |
+| fresh-eyes | optional | reads a spec or an MR description as a newcomer and lists what it cannot understand (`/spec`, `/deliver`) |
 | sql-reviewer, dbt-reviewer | optional | grain, joins, aggregations; dbt models, incremental logic, tests |
 
 How the review agents are briefed and when they run: [review](review.md). Where a CLI states an agent's tools

@@ -220,13 +220,13 @@ class OwnershipTests(unittest.TestCase):
         full = build[build.index('Full:'):build.index('Step 2')]
         self.assertIn('how a failure would show and how to undo it', full)
         self.assertIn('how a failure would show', self.template('plan.md'))
-        ship = COMMANDS['ship']
+        deliver = COMMANDS['deliver']
         for words in ('how to undo or mitigate', 'not verified', 'a human must decide'):
-            self.assertIn(words, ship)
+            self.assertIn(words, deliver)
         self.assertIn('whether a failure would show and how it is undone', COMMANDS['review'])
 
     def test_recovery_never_blocks_a_change_where_it_does_not_apply(self):
-        for text in ((ROOT/'templates/kit-context.md').read_text(encoding='utf-8'), COMMANDS['build'], COMMANDS['ship'], self.template('plan.md')):
+        for text in ((ROOT/'templates/kit-context.md').read_text(encoding='utf-8'), COMMANDS['build'], COMMANDS['deliver'], self.template('plan.md')):
             self.assertRegex(text, r'when (that|it) applies|"not applicable"|not applicable')
         quick = COMMANDS['build'][:COMMANDS['build'].index('Standard:')]
         self.assertNotRegex(quick, r'(?i)rollback|undo|mitigat')
@@ -241,8 +241,8 @@ class OwnershipTests(unittest.TestCase):
         added = [row for row in kit.splitlines() if row.startswith(('Evidence:', 'Reply to a change'))]
         self.assertEqual(len(added), 2)
         self.assertNotRegex('\n'.join(added), r'(?i)\b(dbt|sql|bigquery|terraform|kubernetes|helm|java|python|database)\b')
-        ship = COMMANDS['ship']
-        self.assertNotRegex(ship, r'(?i)\b(dbt|sql|bigquery|terraform|kubernetes|helm|java|python)\b')
+        deliver = COMMANDS['deliver']
+        self.assertNotRegex(deliver, r'(?i)\b(dbt|sql|bigquery|terraform|kubernetes|helm|java|python)\b')
 
 
 if __name__ == '__main__':

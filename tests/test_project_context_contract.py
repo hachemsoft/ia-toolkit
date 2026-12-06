@@ -124,7 +124,7 @@ class KitDriftTests(unittest.TestCase):
         self.assertEqual(levels, ['quick', 'standard', 'full'])
         self.assertIn('Ceremony: '+' | '.join(levels), read(SKILL/'templates/plan.md'))
         self.assertIn('Level: quick', read(ROOT/'commands/build.md'))
-        self.assertIn('(quick, standard or full)', read(ROOT/'commands/ship.md'))
+        self.assertIn('(quick, standard or full)', read(ROOT/'commands/deliver.md'))
         old = [f'{path.relative_to(ROOT)}' for folder in ('commands', 'templates') for path in (ROOT/folder).rglob('*.md')
                if re.search(r'\btweak\b|large change', read(path))]
         old += [f'{path.relative_to(ROOT)}' for path in (SKILL/'templates').glob('*.md') if 'tweak' in read(path)]

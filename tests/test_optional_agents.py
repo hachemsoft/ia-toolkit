@@ -57,7 +57,7 @@ class CallsTests(unittest.TestCase):
             'skills/internal/development/code-change/SKILL.md': ('when ai-kit-pattern-scout is installed',),
             'skills/internal/analytics/kpi-definition/SKILL.md': ('when ai-kit-rule-miner is installed',),
             'commands/spec.md': ('when ai-kit-rule-miner is installed', 'when ai-kit-fresh-eyes is installed'),
-            'commands/ship.md': ('when ai-kit-fresh-eyes is installed',),
+            'commands/deliver.md': ('when ai-kit-fresh-eyes is installed',),
         }
         for rel, words in calls.items():
             text = read(rel)
@@ -69,7 +69,7 @@ class CallsTests(unittest.TestCase):
         sys.path.insert(0, str(ROOT))
         from installer.core import load_commands
         sizes = {c['name']: len(c['prompt']) for c in load_commands()}
-        for name in ('spec', 'ship'):
+        for name in ('spec', 'deliver'):
             self.assertLess(sizes[name], 4000, name)
         # 4.23.3: + the one-line contract rule in /build (Codex classed a contract change as quick in four releases).
         self.assertLess(sizes['build'], 4200, 'build')
