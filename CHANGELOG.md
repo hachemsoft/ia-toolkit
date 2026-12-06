@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.25.0 (2026-12-06)
+
+Three rules added to existing skills: where data becomes trusted, what a duplicate is, what a repeated operation does.
+
+- **Design** (codebase-design skill 1.1.0): a principle on validation. External data is parsed and validated where it enters the module; behind that entry point the guarantees are relied on, not checked again; it is validated again when it passes into another zone of trust or when a transformation can break them. A trust entry point is told apart from a seam, and the principle alone is never a reason to delete a check.
+- **Review** (code-review skill 1.7.0): the Security pass checks, for changed input handling, where external data becomes trusted and whether later transformations keep its guarantees; a missing validation is reported with a concrete invalid input and its consequence, not asked for in every internal function. The Duplicated Code smell is code that expresses the same rule and should change together: similar syntax alone is no longer a reason to extract. No new pass, agent or severity.
+- **Application code** (code-change skill 1.2.0): a change that affects retries, replay or persistent writes states what happens when the same operation runs twice or resumes after a partial failure, following the operation's contract (idempotence is not imposed). At the standard and full levels the existing tests that prove it are named, or one focused test is added at an agreed seam under the usual approval; local fixtures and existing test doubles only; recovery that cannot be checked locally is reported as a gap. The quick level is unchanged.
+
 ## 4.24.3 (2026-11-30)
 
 A review no longer loses its answer when the test facts script cannot run.

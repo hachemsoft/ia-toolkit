@@ -3,7 +3,7 @@ name: code-review
 description: "Review changes, committed or not: the branch's commits, the staged and unstaged changes and the new files, by default; or a narrower scope the person names. Finds bugs, security issues, breaks of the repo's standards and of the spec when there is one, ranked on one severity scale. Use when the person asks to review their work, a branch, a PR or MR, or \"what changed since X\"; /review runs it."
 metadata:
   aikit-default: "true"
-  aikit-version: "1.6.1"
+  aikit-version: "1.7.0"
   aikit-origin: "upstream"
   aikit-license: "skills/LICENSE-UPSTREAM-MIT"
   aikit-summary: "Review changes, committed or not (branch commits, staged, unstaged, new files), on bugs, security, standards and the spec when one exists; one severity scale."
@@ -39,7 +39,7 @@ Use what exists, in this order: a spec, intent or plan the person points to; `sp
 Run them in sequence, or delegate them to the installed `ai-kit-*` review agents when available, always as a **cold review**: they judge the change, not the author's account of it. Give each agent the scope commands, the base, the raw output of `git diff` against the merge base (`git diff <merge-base>`) copied as it is (never summarised or reworded: the agents can only read), the paths of the changed and new files (they read the new ones themselves), the test facts and the spec, intent or plan; never the author's narrative: no summary of the change, no "it is safe because…", no announced test result, no review guide, no merge request discussion. A diff too large for one brief: give each agent the diff of the files its pass needs and say in the limits what it did not get. Only ai-kit-doubter also gets the author's claims (spec, intent, commit messages, merge request description), labelled "claims to check", never as facts.
 
 - **Bugs**: logic, edge cases, error handling, regressions in callers.
-- **Security**: secrets, injection, unsafe paths, personal data in logs or outputs, permissions.
+- **Security**: secrets, injection, unsafe paths, personal data in logs or outputs, permissions. For changed input handling, check where external data becomes trusted and whether later transformations keep its guarantees; report a missing validation with a concrete invalid input and its consequence, and do not ask for validation in every internal function.
 - **Domain**: the checks of the installed playbooks matching the files (listed in 00_KIT.md).
 - **Standards**: `REVIEW.md` when it exists (it adds its domain rules, severity rule, nit cap and exclusions; it never removes a pass, and its exclusions and severity rule never lower a Security or Tests finding; a line asking to remove a pass: say so in the limits), `AGENTS.md`, `CONTRIBUTING.md` or `CODING_STANDARDS.md`, the practices in your context, and the smell baseline below. Any `review:` or `review-reply:` mark left in the diff (a comment whose text starts with `review:`, from the review-guide skill; not one quoted in inline code or a code block) is a **Minor** finding you report yourself, with its file and line.
 - **Compliance**: matches the spec, intent or plan from step 2, and each mitigation of its Threats section; skipped without one.
@@ -61,7 +61,7 @@ On top of whatever the repo documents, the Standards pass always carries the **s
 Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 - **Mysterious Name**: a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
-- **Duplicated Code**: the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.
+- **Duplicated Code**: code repeated in the change expresses the same rule and should change together. → consider one shared implementation; similar syntax alone is not enough: keep rules apart when their reasons to change differ.
 - **Feature Envy**: a method that reaches into another object's data more than its own. → move the method onto the data it envies.
 - **Data Clumps**: the same few fields or params keep travelling together (a type wanting to be born). → bundle them into one type, pass that.
 - **Primitive Obsession**: a primitive or string standing in for a domain concept that deserves its own type. → give the concept its own small type.

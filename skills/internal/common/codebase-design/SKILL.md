@@ -3,7 +3,7 @@ name: codebase-design
 description: Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.
 metadata:
   aikit-default: "false"
-  aikit-version: "1.0.0"
+  aikit-version: "1.1.0"
   aikit-origin: "upstream"
   aikit-license: "skills/LICENSE-UPSTREAM-MIT"
   aikit-summary: "Vocabulary of deep modules: interface, seam, depth; interface design in several variants."
@@ -70,6 +70,7 @@ When designing an interface, ask:
 - **The deletion test.** Imagine deleting the module. If complexity vanishes, it was a pass-through. If complexity reappears across N callers, it was earning its keep.
 - **The interface is the test surface.** Callers and tests cross the same seam. If you want to test *past* the interface, the module is probably the wrong shape.
 - **One adapter means a hypothetical seam. Two adapters means a real one.** Don't introduce a seam unless something actually varies across it.
+- **Validate where data becomes trusted.** Parse and validate external data (a request, a file, a message, another system's output) where it enters the module. Behind that entry point, rely on the guarantees it established instead of repeating the same checks. Validate again when the data passes into another zone of trust, or when a transformation can break those guarantees. Business invariants and authorization checks stay where the operation needs them. A trust entry point is not a **seam**: it says where data becomes trusted, not where behaviour can vary, though it often sits at an interface. It is where new checks go, never by itself a reason to delete an existing one.
 
 ## Designing for testability
 

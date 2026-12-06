@@ -3,7 +3,7 @@ name: code-change
 description: "Develop or review a change to application code, in any language (PHP, Java, Go, Scala, Python, JavaScript or TypeScript, and others), in an existing repo. Triggers: add a feature, an endpoint or a field, fix this function or this service, change a module, review this code. Not for: SQL or dbt models, infrastructure or deployment files."
 metadata:
   aikit-default: "false"
-  aikit-version: "1.1.0"
+  aikit-version: "1.2.0"
   aikit-origin: "internal"
   aikit-summary: "Develop or review a change to application code, in any language, in an existing repo."
   aikit-category: "domain"
@@ -17,6 +17,8 @@ metadata:
 Read the repo's instructions (`AGENTS.md`), its build and dependency files, the language and framework versions, and two neighbouring files that already do something similar. Follow their patterns: layering, dependency injection, error handling, data mapping, logging. Do not introduce a new library, annotation, framework or style the repo does not already use, and avoid an implicit framework migration: either is a team decision. Preserve public contracts: API signatures, serialized formats (JSON fields, events), database migrations already applied, configuration keys, existing structured logs. Secrets stay in external configuration, never in code, tests or logs.
 
 Develop with the tdd skill (standard and full levels, once the acceptance test is approved; quick: the existing checks): a red test at the lowest level that proves the behaviour, when it helps, minimal code, refactor; an integration test only when the behaviour crosses a boundary (database, HTTP, message queue). Before adding an interface, apply the vocabulary of the codebase-design skill: small interface, deep implementation, testable seam. Run the repo's verification commands (those of `AGENTS.md`, else the build tool's own) and report their output. Describe the delivery with the mr skill. Conventions that belong to one repo stay in that repo's `AGENTS.md`, not here.
+
+Only when the change affects retries, replay or persistent writes: state what must happen when the same operation runs twice, or resumes after a partial failure. A repeat may rightly produce several effects: follow the operation's contract, do not impose idempotence on it. At the standard and full levels, name the existing tests that prove that contract, or add one focused test at an agreed seam, under the same approval rules as any other test; quick is unchanged. Use local fixtures or the repo's existing test doubles: this rule allows no cloud call, no write to a shared environment and no fault injection there. Recovery that cannot be checked locally is reported as a gap.
 
 Language standard, tools and classic traps: read references/<language>.md only when the change is in that language. Available: references/python.md, references/javascript.md (and TypeScript), references/java.md, references/php.md, references/go.md, references/scala.md. Run the formatter, linter and type checker the repo already declares; never add one: that is a team decision. Any other language: the body above is enough.
 
