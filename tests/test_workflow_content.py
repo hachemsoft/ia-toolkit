@@ -288,7 +288,6 @@ class CoherenceTests(unittest.TestCase):
                 self.assertIn('local markdown', body)
         self.assertNotIn('requires `glab` or `gh`', skill_text('routing'))
         self.assertNotIn('Run once before first use', skill_text('setup-workflow'))
-        self.assertNotIn('run before your first engineering flow', skill_text('workflow-guide'))
 
     def test_splitting_into_tickets_is_described_as_it_works(self):
         self.assertNotIn('/build or to-tickets does it', COMMANDS['spec'])

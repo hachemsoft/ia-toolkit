@@ -79,8 +79,8 @@ utility behind a command), `domain` (a playbook activated by the task), `referen
 | Category | Core default | Optional |
 | --- | --- | --- |
 | workflow | analysis, code-review, diagnosing-bugs, grilling, grill-with-docs\*, implement\*, mr, review-guide, tdd, to-spec | grill-me\*, implement-spec\*, prototype, ticket-sorting, to-tickets\*, wayfinder |
-| tool | investigation, retrospective, routing, teach, wait-what, zoom-out | handover, improve-codebase-architecture, manual-steps, to-questionnaire, workflow-guide\*, write-a-skill |
-| reference | domain-modeling, writing-for-agents | codebase-design, writing-great-skills\* |
+| tool | investigation, retrospective, routing, teach, wait-what, zoom-out | handover, improve-codebase-architecture, manual-steps, to-questionnaire |
+| reference | domain-modeling, writing-for-agents | codebase-design |
 | setup | init-project-context, setup-workflow\* | |
 | domain | | the playbooks below |
 
