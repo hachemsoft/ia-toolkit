@@ -1,10 +1,10 @@
 ---
 name: mr
-description: "Use when writing a merge request (MR) body."
+description: "Write the description of a merge request or pull request (MR, PR): visual summary, evidence, merge danger. Use when the user asks for an MR or PR description, or types /deliver."
 metadata:
   aikit-default: "true"
   credits: "show-me by Dex Horthy (Humanlayer), https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
-  aikit-version: "1.1.0"
+  aikit-version: "1.1.1"
   aikit-origin: "upstream"
   aikit-license: "skills/LICENSE-UPSTREAM-MIT"
   aikit-summary: "Write a merge request description: visual summary, evidence, merge risk."

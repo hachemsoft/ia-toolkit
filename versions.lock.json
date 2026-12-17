@@ -1,12 +1,12 @@
 {
   "skills": {
     "bigquery-cost-review": {
-      "version": "1.0.0",
-      "digest": "6c93d61c6f558674"
+      "version": "1.0.1",
+      "digest": "dd3a44fdf1f06bf4"
     },
     "bigquery-query-review": {
-      "version": "1.0.0",
-      "digest": "aee9bd7e09991590"
+      "version": "1.0.1",
+      "digest": "edcbbdacee1746ee"
     },
     "dbt-model-change": {
       "version": "1.1.0",
@@ -93,8 +93,8 @@
       "digest": "5d908984ae38993b"
     },
     "mr": {
-      "version": "1.1.0",
-      "digest": "192dade18df29d4b"
+      "version": "1.1.1",
+      "digest": "71abf906573dcdc1"
     },
     "prototype": {
       "version": "1.0.0",
@@ -141,8 +141,8 @@
       "digest": "ab2384a4265ebf82"
     },
     "wait-what": {
-      "version": "1.1.0",
-      "digest": "84343325c82b2d7c"
+      "version": "1.1.1",
+      "digest": "b6f80ce60e26ca78"
     },
     "wayfinder": {
       "version": "1.1.3",
@@ -165,8 +165,8 @@
       "digest": "dbfb5fc35653f4dc"
     },
     "zoom-out": {
-      "version": "1.1.0",
-      "digest": "fbb060a6a07e5a9c"
+      "version": "1.1.1",
+      "digest": "efeda49887859761"
     },
     "code-change": {
       "version": "1.2.0",

@@ -1,9 +1,9 @@
 ---
 name: bigquery-query-review
-description: "Optimize a slow or expensive BigQuery query and check scans, partitions, joins and plan. Triggers: slow query, too expensive, bytes read, partition filter, execution plan, slots, this query scans everything. Not for: a wrong result, which is a correctness review."
+description: "Speed up a slow BigQuery query: scans, partitions, joins and plan. Triggers: slow query, partition filter, execution plan, this query scans everything. Not for: its bill (bigquery-cost-review) or a wrong result (a correctness review)."
 metadata:
   aikit-default: "false"
-  aikit-version: "1.0.0"
+  aikit-version: "1.0.1"
   aikit-origin: "internal"
   aikit-summary: "Optimize a slow or expensive BigQuery query and check scans, partitions, joins and plan."
   aikit-category: "domain"

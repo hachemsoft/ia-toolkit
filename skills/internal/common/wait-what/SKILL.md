@@ -1,9 +1,9 @@
 ---
 name: wait-what
-description: "Stop. That last message did not land: re-pitch it. Use when the user types /explain or explicitly asks for this step; do not activate on your own for unrelated requests."
+description: "Re-pitch the last message in simple words. Use when the user types /explain or says they did not understand; do not activate on your own."
 metadata:
   aikit-default: "true"
-  aikit-version: "1.1.0"
+  aikit-version: "1.1.1"
   aikit-origin: "upstream"
   aikit-license: "skills/LICENSE-UPSTREAM-MIT"
   aikit-summary: "Rephrase the last message that was not understood, using the glossary's vocabulary."
