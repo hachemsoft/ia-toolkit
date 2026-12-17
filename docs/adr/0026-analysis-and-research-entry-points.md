@@ -26,3 +26,5 @@ keeps `/explain` honest on a code area.
 
 **Considered**: `/analyze` as a new command (overlap); routing by `/guide` only (`/guide` proposes, it does not run the
 workflow); renaming `investigation` to `research` (skill and command names would collide).
+
+**Amended**: 4.29.0, `/explain` maps a code area and re-pitches an unclear answer itself; `zoom-out` and `wait-what` are removed, `analysis` stays.

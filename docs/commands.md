@@ -51,7 +51,7 @@ English; the content is in the team's language. The agent never commits or pushe
 | `/me` | default | fills or refreshes `USER.md` through a short interview, written only after a yes | none |
 | `/friction` | default | logs one line about what got in the way, locally ([frictions](frictions.md)) | none |
 | `/learn` | default | a perimeter or concept over several sessions; shared material in `docs/learn/<topic>/`, personal progress in `~/.ai-kit/learning/<topic>/` | teach |
-| `/explain` | default | a map of a code area one level up, an analysis of a question with evidence, or the last answer re-pitched | zoom-out, analysis, wait-what |
+| `/explain` | default | a map of a code area one level up, an analysis of a question with evidence, or the last answer re-pitched | analysis |
 | `/retro` | default | improves the agent's environment (AGENTS.md, checks, REVIEW.md), one proposal at a time | retrospective |
 | `/research` | default | a question against primary sources, recorded in `docs/research/<slug>.md` | investigation |
 | `/ask` | optional | a questionnaire for whoever holds a missing decision | to-questionnaire |
@@ -79,7 +79,7 @@ utility behind a command), `domain` (a playbook activated by the task), `referen
 | Category | Core default | Optional |
 | --- | --- | --- |
 | workflow | analysis, code-review, diagnosing-bugs, grilling, grill-with-docs\*, implement\*, mr, review-guide, tdd, to-spec | grill-me\*, implement-spec\*, prototype, ticket-sorting, to-tickets\*, wayfinder |
-| tool | investigation, retrospective, routing, teach, wait-what, zoom-out | handover, improve-codebase-architecture, manual-steps, to-questionnaire |
+| tool | investigation, retrospective, routing, teach | handover, improve-codebase-architecture, manual-steps, to-questionnaire |
 | reference | domain-modeling, writing-for-agents | codebase-design |
 | setup | init-project-context, setup-workflow\* | |
 | domain | | the playbooks below |

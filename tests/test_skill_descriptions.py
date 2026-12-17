@@ -1,4 +1,4 @@
-"""4.28.0, audit item R6: five skill descriptions say what each skill does and send overlapping requests to the right one."""
+"""4.28.0, audit item R6: skill descriptions (wait-what and zoom-out removed in 4.29.0, R11) say what each skill does and send overlapping requests to the right one."""
 import re
 import unittest
 from pathlib import Path
@@ -23,13 +23,6 @@ class SkillDescriptionTests(unittest.TestCase):
         mr = description('common/mr')
         for words in ('merge request or pull request', 'PR', '/deliver'):
             self.assertIn(words, mr)
-
-    def test_explain_skills_say_what_they_do(self):
-        self.assertTrue(description('common/wait-what').startswith('Re-pitch the last message in simple words.'))
-        self.assertTrue(description('common/zoom-out').startswith('Map a code area one level of abstraction up'))
-        for rel in ('common/wait-what', 'common/zoom-out'):
-            self.assertIn('/explain', description(rel))
-            self.assertIn('do not activate on your own', description(rel))
 
 
 if __name__ == '__main__':

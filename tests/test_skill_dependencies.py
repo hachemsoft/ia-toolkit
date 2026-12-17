@@ -54,7 +54,7 @@ def user_only(skill):
 
 # 0.52.0: these skills carry a whole command's method; they became model-invocable with a guard so /spec, /learn… can chain them.
 COMMAND_SKILLS = {'to-spec': 'spec', 'teach': 'learn', 'retrospective': 'retro', 'wayfinder': 'map', 'ticket-sorting': 'triage',
-                  'to-questionnaire': 'ask', 'improve-codebase-architecture': 'audit', 'zoom-out': 'explain', 'wait-what': 'explain',
+                  'to-questionnaire': 'ask', 'improve-codebase-architecture': 'audit',
                   'handover': 'handoff'}
 
 

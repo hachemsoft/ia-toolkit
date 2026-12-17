@@ -27,3 +27,5 @@ shows it. Vendor behaviour can change: it is re-checked when an adapter's `VERIF
 **Considered**: inlining thin skills into their command at render time (dropped: model-invocable skills with a guarded
 description were simpler); referencing the skill file by path from the command (reads outside the working folder are
 refused in print mode).
+
+**Amended**: 4.29.0, `zoom-out` and `wait-what` are removed: `/explain` says what they said (audit item R11).

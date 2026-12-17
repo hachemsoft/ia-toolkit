@@ -3,7 +3,7 @@ name: analysis
 description: "Analyse a question about the project with evidence: frame it, explore the sources, verify each claim, report a verdict. Triggers: analyse, why does, how does, is it true that, what happens when."
 metadata:
   aikit-default: "true"
-  aikit-version: "1.0.0"
+  aikit-version: "1.0.1"
   aikit-origin: "internal"
   aikit-summary: "Analyse a question about the project: explore, verify each claim, report verdict, evidence and unknowns."
   aikit-category: "workflow"
@@ -20,7 +20,7 @@ A question about this project gets an answer backed by what you read, not by wha
 
 ## In the kit commands
 
-- `/explain`: a question about the project comes here; a code area or an empty input stays with zoom-out and wait-what.
+- `/explain`: a question about the project comes here; a code area or an empty input is handled by the command itself.
 
 ## Forbidden
 

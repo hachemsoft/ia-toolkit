@@ -14,7 +14,7 @@ class ExtraCommandsTests(unittest.TestCase):
  def test_extra_command_installs_command_and_its_skills(self):
   self.overrides({'extra_commands':['spec','explain']});self.run_kit()
   for c in ('spec','explain','intent'):self.assertTrue((self.home/'.gemini/commands'/(c+'.toml')).exists(),c)
-  for s in ('to-spec','zoom-out','wait-what'):self.assertTrue((self.home/'.gemini/skills'/s/'SKILL.md').exists(),s)
+  for s in ('to-spec','analysis'):self.assertTrue((self.home/'.gemini/skills'/s/'SKILL.md').exists(),s)
   self.assertIn('/spec',(self.home/'.gemini/00_KIT.md').read_text(encoding='utf-8'))
  def test_disabled_command_removed_for_developer(self):
   self.overrides({'disabled_commands':['retro']});self.run_kit('data-developer')

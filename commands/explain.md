@@ -2,11 +2,11 @@
 name: explain
 description: "Explain or analyse a code area, a data flow or a question about the project, with evidence; or re-pitch the last answer simply"
 category: tool
-skills: [zoom-out, wait-what, analysis]
+skills: [analysis]
 order: 130
 ---
 
-Answer in the user's language (where wait-what asks for Simplified Technical English, keep its rules of short sentences and one idea per sentence, in the user's language). If the input names a code area, module, model or data flow, activate the zoom-out skill (if this skill is not installed here, follow these instructions directly) and give a map one level up: the relevant modules or models, their callers and dependencies, in the vocabulary of GLOSSARY.md. If the input is a question about the project (why, how, is it true that), activate the analysis skill (if it is not installed here, follow these steps directly: frame, explore, verify each claim, report verdict, evidence and unknowns). If the input is empty or says the last answer was unclear, activate the wait-what skill and re-pitch the last message with context, in plain language, using the glossary's terms.
+Answer in the user's language. If the input names a code area, module, model or data flow, go up one layer of abstraction and give a map: the relevant modules or models, their callers and dependencies, in the vocabulary of GLOSSARY.md. If the input is a question about the project (why, how, is it true that), activate the analysis skill (if it is not installed here, follow these steps directly: frame, explore, verify each claim, report verdict, evidence and unknowns). If the input is empty or says the last answer was unclear, re-pitch the last message: a little context first, then short sentences with one idea each, as in ASD-STE100 Simplified Technical English but in the user's language, with the terms of GLOSSARY.md (GLOSSARY-MAP.md points to the right one when the repo has several).
 
 Input: {{args}}
 

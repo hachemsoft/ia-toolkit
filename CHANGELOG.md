@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.29.0 (2026-12-17)
+
+- **/explain carries its skills** (audit item R11): the `zoom-out` and `wait-what` skills are removed, and `/explain` says what they said: a map one layer of abstraction up (modules or models, callers, dependencies, in the glossary's terms), or the last answer re-pitched in short sentences with one idea each. Their two descriptions no longer cost tokens in every session; they were each read about once in 42 days, and missed both French requests in a measurement. The `analysis` skill stays for questions about the project. A settings file or a Team that lists one of them in `extra_skills` or `disabled_skills` gets `Unknown skill` or a notice: remove the name. ADRs 0020 and 0026 amended.
+- **Tests**: `test_explain_carries_its_skills`; the presets lose the two skills.
+
 ## 4.28.0 (2026-12-17)
 
 - **/build reads the repo's convention first**: at the standard and full levels, before writing the acceptance tests, the agent reads how the repo already does and tests the behaviour, because a test approved without that reading had to be changed after approval. To stay within the command's budget, /build no longer repeats the language of a plan's headings, which the kit context states (it said "the user's language" where the kit context says "the team's language").
