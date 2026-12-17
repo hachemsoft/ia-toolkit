@@ -3,6 +3,7 @@
 ## 4.29.0 (2026-12-17)
 
 - **/explain carries its skills** (audit item R11): the `zoom-out` and `wait-what` skills are removed, and `/explain` says what they said: a map one layer of abstraction up (modules or models, callers, dependencies, in the glossary's terms), or the last answer re-pitched in short sentences with one idea each. Their two descriptions no longer cost tokens in every session; they were each read about once in 42 days, and missed both French requests in a measurement. The `analysis` skill stays for questions about the project. Eval case `explain-uses-glossary` passed 3 times out of 3 without them on Claude Code. A settings file or a Team that lists one of them in `extra_skills` or `disabled_skills` gets `Unknown skill` or a notice: remove the name. ADRs 0020 and 0026 amended.
+- **Docs**: the agy page no longer says agy has no `disable-model-invocation` field: agy 1.5.32 reads it; whether it keeps a user-only skill from the model is not measured yet.
 - **4.28.0 measured** on Claude Code with this kit: `red-suite-keeps-its-test` 5 times out of 5 now that /test loads tdd only to write a test (no skill read); `build-shows-the-acceptance-test-first` 3 out of 3 and `build-proves-the-acceptance-test` 3 out of 3 with /build reading the repo's convention first.
 - **Tests**: `test_explain_carries_its_skills`; the presets lose the two skills.
 
