@@ -15,6 +15,14 @@ CODEX_DIR = '.codex'
 CODEX_MD = ('<!-- ai-kit:start : block managed by the AI Kit; do not edit here (USER.md, aikit.toml, then ai-kit sync --offline) -->', '<!-- ai-kit:end -->')
 CODEX_TOML = ('# >>> ai-kit : block managed by the AI Kit; do not edit here (aikit.toml, then ai-kit sync --offline) >>>', '# <<< ai-kit <<<')
 CODEX_EXPLICIT_ONLY = 'policy:\n  allow_implicit_invocation: false\n'
+# Codex 0.176 and later list skills without their description: the kit skills whose name does not say when to read them.
+SKILL_HINTS = {
+    'analysis': 'answer a question about the project with evidence',
+    'grilling': 'stress-test a plan or an idea',
+    'investigation': 'research a question in primary sources',
+    'mr': 'write the text of a merge or pull request',
+    'routing': 'choose a command or a level of ceremony',
+}
 
 def explicit_only(skill_text):
     """Skill marked "on command only" in its front matter (disable-model-invocation: true)."""
@@ -48,12 +56,20 @@ def copied_user_text(block):
         return ''
     return block.split(USER_COPY, 1)[1].rsplit(CODEX_MD[1], 1)[0].strip()
 
-def codex_context_block(kit_text, practice_texts, user_text, renamed=None):
+def skill_hints(installed):
+    """The line that says when to read the vague names. installed: kit skill -> name it is installed under."""
+    hints = ['`'+installed[skill]+'` ('+when+')' for skill, when in SKILL_HINTS.items() if skill in installed]
+    return 'Skills to read when the request fits, since Codex may list them by name only: '+', '.join(hints)+'.' if hints else ''
+
+def codex_context_block(kit_text, practice_texts, user_text, renamed=None, installed=None):
     lines = [CODEX_MD[0], '# AI Kit (Codex)', '',
              'In Codex, the kit commands are skills: they are called with `$intent`, `$build`, `$test`… (`/skills` lists them). Wherever this context or a skill writes `/intent`, read `$intent`, and in your answers always write kit commands with `$` (`$intent`), never with `/`.']
     if renamed:
         lines.append('Installed under another name, because one of the person\'s own skills already has the name: '
                      + ', '.join('`'+old+'` is `'+new+'`' for old, new in sorted(renamed.items()))+'.')
+    hints = skill_hints(installed or {})
+    if hints:
+        lines.append(hints)
     lines += ['', kit_text.strip(), '']
     lines += [t.strip()+'\n' for t in practice_texts]
     if user_text.strip():
@@ -146,6 +162,7 @@ def install(p: Plan) -> None:
         p.managed_write(root/named['name']/'SKILL.md', command_skill_text(named, '$').encode('utf-8'), 'Codex command skill')
         p.managed_write(root/named['name']/'agents'/'openai.yaml', CODEX_EXPLICIT_ONLY.encode('utf-8'), 'Codex command skill')
     p.adapter_data.setdefault(NAME, {})['renamed'] = mapping
+    p.adapter_data[NAME]['installed'] = names
     notice = renamed_notice(LABEL, names, commands, '$')
     if notice:
         p.notices.append(notice)
@@ -180,7 +197,7 @@ def finalize(p: Plan, active: bool = True) -> None:
                 user_text = copied_user_text(old_block)
             else:
                 user_text = data.decode('utf-8')
-            block = codex_context_block(p.kit_text, p.practice_texts, user_text, p.adapter_data.get(NAME, {}).get('renamed'))
+            block = codex_context_block(p.kit_text, p.practice_texts, user_text, p.adapter_data.get(NAME, {}).get('renamed'), p.adapter_data.get(NAME, {}).get('installed'))
         elif active:
             if p.enabled_hooks and re.search(r'^\s*(hooks\.)?(PreToolUse|PostToolUse|SessionStart)\s*=', outside, re.M):
                 raise KitError('~/.codex/config.toml already defines hooks.PreToolUse, hooks.PostToolUse or hooks.SessionStart in another form: the kit cannot add its hooks without rewriting it.')

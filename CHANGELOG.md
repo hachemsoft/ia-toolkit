@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.27.0 (2026-12-17)
+
+In Codex, the kit context says when to read the skills whose name does not say it.
+
+- **Codex**: from version 0.176.0, Codex lists skills to the model by name and location, without their description, so a plain request ("write the text of the PR") no longer points to `mr`. The kit block of `~/.codex/AGENTS.md` gains one line for five skills: `analysis`, `grilling`, `investigation`, `mr`, `routing`. Only the installed ones are named, under the name they are installed with. About 85 tokens at every session; the other CLIs do not get it. No setting of yours is changed; `docs/cli/codex.md` says how to get every description back. Not measured on a model: the tests prove the line is installed, not that Codex chooses better.
+- **Tests**: `tests/test_codex_skill_hints.py`.
+
 ## 4.26.0 (2026-12-06)
 
 At the full level, `intent.md` then `spec.md` come before any code, every time.

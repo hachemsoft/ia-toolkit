@@ -15,6 +15,11 @@ the CLIs chosen. `--target codex` installs it alone, `--target all` with the oth
   `USER.md` run `ai-kit sync --offline` (`doctor` reports a stale copy).
 - **Skills** in `~/.codex/skills/`; user-only skills get an `agents/openai.yaml` with `allow_implicit_invocation: false`,
   which Codex honours.
+- **Skill names without descriptions**: from 0.176.0 Codex lists skills to the model by name and location only
+  ([build skills](https://learn.chatgpt.com/docs/build-skills)). The context block therefore says when to read the kit skills
+  whose name is not enough (`analysis`, `grilling`, `investigation`, `mr`, `routing`), those installed only. Its effect on
+  which skill Codex starts is not measured. To get every description back, set `omit_skill_descriptions = false` yourself
+  under `[features]` in `~/.codex/config.toml`; the kit does not write it, as it would apply to all your skills.
 - **Commands**: one command skill each, also on command only, typed **`$intent`**, `$build`, `$test`…; `/skills` lists them.
 - **Agents**: one `ai-kit-<name>` role each under `[agents.ai-kit-<name>]` in the managed block of `~/.codex/config.toml`,
   instructions in `~/.codex/ai-kit/agents/`. A role has no tool list: the session's sandbox and approvals apply.
