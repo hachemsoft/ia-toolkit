@@ -20,7 +20,7 @@ def read(path):
 def review_passes():
     """The passes code-review runs: its bold bullets between the scope step and the dedicated security review."""
     text = read(CODE_REVIEW)
-    block = text[text.index('Run them in sequence'):text.index('**A change at risk')]
+    block = text[text.index('Run them yourself, in sequence'):text.index('**Who reviews a change at risk')]  # 4.27.0: wording of ADR 0036
     return re.findall(r'^- \*\*(\w+)\*\*:', block, re.M)
 
 

@@ -37,3 +37,5 @@ command, with injectable file names and secrets echoed into the reviewers' conte
 would read the command from the base and refuse it when the change touches it).
 
 **Amended**: 4.13.0, a change to agent configuration (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, a CLI's instruction files, skills, agents, commands, hooks, MCP configuration) is a change at risk too, and also goes to contribution-auditor, which looks for hidden instructions, invisible characters, widened tools and data sent out; the limits then say "Security review: dedicated (agent configuration)". At the full level, blast-radius maps what the change reaches.
+
+**Amended**: 4.27.0, [ADR 0036](0036-review-agents-at-the-full-level-only.md): the independent reviewers run at the full level or on request; below it, a change at risk is reviewed in the main pass and says why it is at risk; contribution-auditor still reads any change to agent configuration.

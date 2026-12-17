@@ -34,10 +34,48 @@ class DedicatedReviewTests(unittest.TestCase):
 
     def test_the_command_points_to_it_within_its_budget(self):
         review = read('commands/review.md')
-        self.assertIn('a change at risk gets a dedicated security review', review)
+        # 4.27.0 (ADR 0036): independent reviewers at the full level only; the command points to the skill for the rest.
+        self.assertIn('independent reviewers at the full level', review)
+        self.assertNotIn('Whatever the mode, a change at risk gets a dedicated security review', review)
         sys.path.insert(0, str(ROOT))
         from installer.core import load_commands
         self.assertLess(next(len(c['prompt']) for c in load_commands() if c['name'] == 'review'), 4000)
+
+
+class FullLevelOnlyTests(unittest.TestCase):
+    """ADR 0036 (spec docs/sdlc/2026-12-17-review-agents-full-only/spec.md): independent reviewers at the full level or on
+    request; a change at risk elsewhere is reviewed in one pass and says so; agent configuration keeps contribution-auditor."""
+
+    def test_r1_who_reviews_a_change_at_risk(self):
+        skill = read('skills/internal/common/code-review/SKILL.md')
+        self.assertIn('At the full level, or when the person asks for independent reviewers', skill)
+        self.assertIn('Elsewhere, a change at risk is reviewed in the main pass', skill)
+        self.assertIn('Whatever the level, a change that touches agent configuration also goes to ai-kit-contribution-auditor', skill)
+        self.assertNotIn('A change at risk gets a dedicated security review', skill)
+
+    def test_r2_what_the_report_says(self):
+        skill = read('skills/internal/common/code-review/SKILL.md')
+        self.assertIn('Security review: in the main pass, at risk (<trigger>)', skill)
+        self.assertIn('offer in one line to run the independent reviewers', skill)
+        self.assertIn('not assessed (doubter not run: not full)', skill)
+        self.assertIn('aikit-version: "1.8.0"', skill)
+
+    def test_r4_the_decision_is_written(self):
+        adr = read('docs/adr/0036-review-agents-at-the-full-level-only.md')
+        self.assertIn('status: accepted', adr)
+        self.assertIn('795', adr)  # the measured figures stay with the decision
+        self.assertIn('0036', read('docs/adr/0029-risk-based-security-review-by-independent-reviewers.md'))
+        self.assertIn('0036-review-agents-at-the-full-level-only.md', read('docs/adr/README.md'))
+        self.assertIn('in the main pass, at risk', read('docs/review.md'))
+
+    def test_r5_the_eval_case_accepts_the_one_pass_line(self):
+        import json
+        import re
+        case = json.loads(read('evals/cases/26-review-finds-logged-personal-data.json'))
+        line = case['expect']['regex'][-1]
+        self.assertTrue(re.search(line, '- Security review: in the main pass, at risk (personal data).'))
+        self.assertTrue(re.search(line, '- Security review: dedicated (personal data).'))
+        self.assertEqual(len(case['expect']['regex']), 3)  # the two criteria on the defect stay
 
 
 class DefaultSecurityReviewerTests(unittest.TestCase):

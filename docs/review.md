@@ -30,18 +30,22 @@ would show and how it is undone.
 
 **The report**: the scope line, the doubter's position (or why it was not assessed), the findings ranked with their pass,
 severity, file and line, the unresolved discussions of the merge request, then the limits: what was not reviewed and why,
-starting with whether the dedicated security review ran. A section `## Report` in the repository's `AGENTS.md` or in your
+starting with whether the dedicated security review ran, or why the change was at risk when it was reviewed in one pass. A section `## Report` in the repository's `AGENTS.md` or in your
 `USER.md` changes its shape. In a monorepo, the review names every other area the change reaches, so their owners review
 too.
 
-## A change at risk gets independent reviewers
+## A change at risk: independent reviewers at the full level
 
 A change is at risk at the full level, or when it touches personal data, secrets or tokens, authentication or
 permissions, input from outside (a request, a file, a webhook) or an external service, agent configuration (`AGENTS.md`,
 `CLAUDE.md`, `GEMINI.md`, a skill, an agent or command definition, a hook, an MCP server), or when its spec has a
-Threats section, or on request. It then gets a dedicated security review, whatever the level: code-reviewer (Bugs and Standards),
+Threats section, or on request. At the full level, or when you ask for independent reviewers, it gets a dedicated security review: code-reviewer (Bugs and Standards),
 security-reviewer (Security) and doubter each work in a fresh context, at the same time when the CLI can, and their
-findings are merged into one list. A change to agent configuration also goes to contribution-auditor, which looks for
+findings are merged into one list. Below the full level, a change at risk is reviewed in the main pass, every pass
+included; the limits say "Security review: in the main pass, at risk (<trigger>)" and the report offers in one line to run
+the independent reviewers. Measured on Claude Code, the main pass found the same planted defects for half the tokens and a
+third of the time, sometimes one severity lower ([ADR 0036](adr/0036-review-agents-at-the-full-level-only.md)). Whatever the
+level, a change to agent configuration also goes to contribution-auditor, which looks for
 hidden instructions, invisible or bidirectional characters, widened tools or permissions and data sent out; the limits
 then say "Security review: dedicated (agent configuration)". At the full level, blast-radius maps what the change can
 reach (callers, public contracts, downstream dbt models, configuration, other areas) with a Mermaid map and what to test
@@ -71,7 +75,7 @@ since the agent writes it. The script never blocks, so a contract changed on pur
 
 ## Cold review: the agents judge the change, not the story
 
-When `/review` gives passes to sub-agents (a change at risk, `full`, a domain reviewer), each one starts in a fresh
+When `/review` gives passes to sub-agents (`full`, a change to agent configuration, a domain reviewer), each one starts in a fresh
 context. A fresh context only helps if it is not filled with the author's account: "I
 added a retry, it is idempotent, the tests pass" makes a reviewer look for bugs around the retry and take "idempotent" for
 granted, when that is the claim to check.
@@ -86,7 +90,7 @@ The doubter is the exception that confirms the rule: its job is to doubt the aut
 
 ## The doubter takes a position
 
-When it runs (`/review full`, or a change at risk), the doubter argues the case against the change, since everything
+When it runs (`/review full`, a full change at risk, or on request), the doubter argues the case against the change, since everything
 else pushes to ship it, and starts with:
 
 ```
