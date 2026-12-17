@@ -3,7 +3,7 @@ name: retrospective
 description: "Conduct a retrospective on a coding session. Use when the user types /retro or explicitly asks for this step; do not activate on your own for unrelated requests."
 metadata:
   aikit-default: "true"
-  aikit-version: "1.1.2"
+  aikit-version: "1.1.3"
   aikit-origin: "upstream"
   aikit-license: "skills/LICENSE-UPSTREAM-MIT"
   aikit-summary: "Retrospective of a work session: improve the agent's environment, not the code."
@@ -29,7 +29,7 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 - **No-ops**: look for instructions in steering files that don't modify the agent's behavior. _Use when_ the steering files are large and unwieldy.
 - **Information access**: look for opportunities to increase the agent's access to information. Teeing dev server logs, readonly access to third-party services. _Use when_ a crucial piece of information was not available to the agent.
 
-4. Present these candidates to the user, in order of severity.
+4. Rank the candidates, then propose one change at a time, the most valuable first.
 
 ## Reference
 

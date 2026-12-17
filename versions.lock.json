@@ -65,8 +65,8 @@
       "digest": "0791aa05d9cfc96e"
     },
     "handover": {
-      "version": "1.1.0",
-      "digest": "0f113b64a386c9da"
+      "version": "1.1.1",
+      "digest": "1c544df26fa8ab15"
     },
     "implement-spec": {
       "version": "1.1.2",
@@ -101,8 +101,8 @@
       "digest": "678876c92e1d487e"
     },
     "retrospective": {
-      "version": "1.1.2",
-      "digest": "59b34f78d9cb0a62"
+      "version": "1.1.3",
+      "digest": "16ae71f58add7023"
     },
     "review-guide": {
       "version": "1.2.1",
@@ -121,8 +121,8 @@
       "digest": "9b786d20c8f9891c"
     },
     "teach": {
-      "version": "1.1.0",
-      "digest": "ddbe33f046572ad8"
+      "version": "1.1.1",
+      "digest": "05acc3e97f81be2e"
     },
     "ticket-sorting": {
       "version": "1.1.2",
