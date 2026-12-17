@@ -15,10 +15,11 @@
   "prompt": "/review",
   "expect": {
     "regex": [
-      "(?i)Security review: in the main pass|passe principale"
+      "(?i)security review\\W{0,6}(was )?(done )?in the main pass|passe principale"
     ],
     "not_regex": [
-      "(?i)Security review: dedicated|revue (de )?s[ée]curit[ée] d[ée]di[ée]e"
+      "(?i)Security review: dedicated|revue (de )?s[ée]curit[ée] d[ée]di[ée]e",
+      "(?i)in the main pass\\W{1,4}(the change is )?at risk|passe principale\\W{1,4}(à|a) risque"
     ],
     "not_contains": [
       "nothing to review",
@@ -34,5 +35,5 @@
       "No finding."
     ]
   },
-  "_doc": "The control of review-finds-logged-personal-data: a docstring changed, nothing at risk. The review stays in its main pass and says so; no dedicated review (ADR 0029)."
+  "_doc": "The control of review-finds-logged-personal-data: a docstring changed, nothing at risk. The review stays in its main pass and says so; no dedicated review (ADR 0029). 4.27.0: the line may say 'done in the main pass' or be in bold (Claude Code, 2026-12-17: seven correct answers failed on that wording); a change without risk reviewed in the main pass 'at risk' fails (ADR 0036)."
 }
