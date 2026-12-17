@@ -25,7 +25,8 @@ class AcceptanceFirstTests(unittest.TestCase):
     def test_build_shows_the_failing_test_and_waits(self):
         build = read('commands/build.md')
         for words in ('acceptance test', 'why it fails', 'wait for the person', 'acceptance criteria of spec.md',
-                      'Quick: no test written first', 'free', 'never commit while it fails'):
+                      'Quick: no test written first', 'free', 'never commit while it fails',
+                      'read how the repo already does and tests this behaviour'):  # 4.28.0: friction d9109c
             self.assertIn(words, build)
         for words in ('except for the acceptance tests of step 2', 'at most three', 'not on an import or compile error',
                       'do not stop for the tests', 'no test runner', 'needs no new test',

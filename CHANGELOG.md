@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.28.0 (2026-12-17)
+
+- **/build reads the repo's convention first**: at the standard and full levels, before writing the acceptance tests, the agent reads how the repo already does and tests the behaviour, because a test approved without that reading had to be changed after approval. To stay within the command's budget, /build no longer repeats the language of a plan's headings, which the kit context states (it said "the user's language" where the kit context says "the team's language").
+- **Tests**: `test_acceptance_first` requires the new reading.
+
 ## 4.27.0 (2026-12-17)
 
 In Codex, the kit context says when to read the skills whose name does not say it.
