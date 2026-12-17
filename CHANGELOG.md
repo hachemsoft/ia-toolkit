@@ -6,7 +6,7 @@
 - **/test loads tdd only to write a test**: running the checks no longer loads the tdd skill (about 950 tokens); writing or changing a test still does. The rule never to weaken a test to hide a regression is in /test itself and does not move. Not measured on a model.
 - **Skill descriptions** (bigquery-cost-review and bigquery-query-review 1.0.1, mr, wait-what and zoom-out 1.1.1): each says what the skill does; the two BigQuery reviews point to each other (the bill, the speed), mr names pull requests and /deliver. Bodies unchanged. Triggering not measured yet.
 - **Three optional skills removed**: `workflow-guide` (the upstream map, citing commands the kit does not have; `/guide` and the routing skill are the map), `write-a-skill` (contradicted itself on a skill's length) and `writing-great-skills` (an old copy of `writing-for-agents`, which every installation has). A settings file or a Team that lists one of them in `extra_skills` now stops at `Unknown skill`: remove the name. routing 1.0.7 no longer points to `workflow-guide`.
-- **Tests**: `test_acceptance_first` requires the new reading and the conditional tdd line; `test_skill_descriptions` the five descriptions.
+- **Tests**: `test_acceptance_first` requires the new reading and the conditional tdd line; `test_skill_descriptions` the five descriptions. `test_review_aids` keeps the cold-review paragraph identical in every reviewer agent.
 - **Evals**: two cases run a real compaction between the acceptance test and the rest of `/build`, with and without the approval; on Claude Code both held 3 times out of 3, so the standard level gets no written state.
 
 ## 4.27.0 (2026-12-17)
