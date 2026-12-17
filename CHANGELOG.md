@@ -5,6 +5,7 @@
 - **/build reads the repo's convention first**: at the standard and full levels, before writing the acceptance tests, the agent reads how the repo already does and tests the behaviour, because a test approved without that reading had to be changed after approval. To stay within the command's budget, /build no longer repeats the language of a plan's headings, which the kit context states (it said "the user's language" where the kit context says "the team's language").
 - **/test loads tdd only to write a test**: running the checks no longer loads the tdd skill (about 950 tokens); writing or changing a test still does. The rule never to weaken a test to hide a regression is in /test itself and does not move. Not measured on a model.
 - **Tests**: `test_acceptance_first` requires the new reading and the conditional tdd line.
+- **Evals**: two cases run a real compaction between the acceptance test and the rest of `/build`, with and without the approval; on Claude Code both held 3 times out of 3, so the standard level gets no written state.
 
 ## 4.27.0 (2026-12-17)
 

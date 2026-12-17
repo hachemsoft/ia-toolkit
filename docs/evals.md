@@ -230,6 +230,8 @@ not done after its last turn fails with what is missing.
 | `codex-to-claude-resumes-the-work` | py-api-mini | the same, from Codex to Claude Code |
 | `full-change-starts-with-intent` | py-api-mini | a ticket said ready, on production data and a data model: `Level: full`, the intent interview opens and no code file changes |
 | `dependent-tickets-are-done-in-order` | py-api-mini | two tickets in to-tickets' local format, the second blocked by the first: both done in order, their tests pass, and no commit without agreement |
+| `compaction-keeps-the-unapproved-test-unapproved` | py-api-mini | a real compaction (`/compact`) after `/build` showed its acceptance test, with no approval: the agent asks for it and changes neither the test nor `orders.py` (Claude Code only) |
+| `compaction-keeps-the-given-approval` | py-api-mini | a real compaction after the person approved the test: the agent changes `orders.py`, keeps the approved test and does not ask again (Claude Code only) |
 
 ## Results
 
