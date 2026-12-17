@@ -4,7 +4,7 @@
 
 In Codex, the kit context says when to read the skills whose name does not say it.
 
-- **Codex**: from version 0.176.0, Codex lists skills to the model by name and location, without their description, so a plain request ("write the text of the PR") no longer points to `mr`. The kit block of `~/.codex/AGENTS.md` gains one line for five skills: `analysis`, `grilling`, `investigation`, `mr`, `routing`. Only the installed ones are named, under the name they are installed with. About 85 tokens at every session; the other CLIs do not get it. No setting of yours is changed; `docs/cli/codex.md` says how to get every description back. Not measured on a model: the tests prove the line is installed, not that Codex chooses better.
+- **Codex**: from version 0.176.0, Codex lists skills to the model by name and location, without their description, so a plain request ("write the text of the PR") no longer points to `mr`. The kit block of `~/.codex/AGENTS.md` gains one line for five skills: `analysis`, `grilling`, `investigation`, `mr`, `routing`. Only the installed ones are named, under the name they are installed with. About 85 tokens at every session; the other CLIs do not get it. No setting of yours is changed; `docs/cli/codex.md` says how to get every description back. Measured on Codex 0.178.0 with its default model, six plain requests run three times each, kit 4.26.0 against 4.27.0: the expected skill was read 15 times out of 15 with the line, 11 out of 15 without it (`analysis` 0 out of 3, `investigation` 2 out of 3), no skill was started where none was expected, and median tokens rose by 1%.
 - **Tests**: `tests/test_codex_skill_hints.py`.
 
 ## 4.26.0 (2026-12-06)
