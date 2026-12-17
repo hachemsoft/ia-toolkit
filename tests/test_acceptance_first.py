@@ -43,6 +43,12 @@ class AcceptanceFirstTests(unittest.TestCase):
         self.assertIn("wait for the person's approval before the code, as /build does", read('commands/test.md'))
         self.assertIn('three at most', read('skills/internal/common/tdd/SKILL.md'))
 
+    def test_test_loads_tdd_only_to_write_a_test(self):
+        # 4.28.0: running the checks needs no tdd skill (about 950 tokens); writing or changing a test does.
+        first = read('commands/test.md').split('---', 2)[2].strip().splitlines()[0]
+        self.assertTrue(first.startswith('Activate the tdd skill only when you write or change a test'), first)
+        self.assertIn('not to run the checks', first)
+
     def test_tdd_skill_names_the_contract_and_the_optional_loop(self):
         tdd = read('skills/internal/common/tdd/SKILL.md')
         self.assertIn('## In the kit', tdd)

@@ -8,7 +8,7 @@ artifact: "verification output"
 order: 40
 ---
 
-Activate the tdd skill (if this skill is not installed here, follow the instructions below directly).
+Activate the tdd skill only when you write or change a test, not to run the checks (if this skill is not installed here, follow the instructions below directly).
 
 Stage: Test. Goal: evidence from the toolchain that the current change works.
 
