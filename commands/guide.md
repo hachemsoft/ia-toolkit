@@ -2,11 +2,9 @@
 name: guide
 description: "Which command, tool and level of ceremony fits the situation"
 category: tool
-skills: [routing]
+skills: []
 order: 110
 ---
-
-Activate the routing skill (if this skill is not installed here, follow the instructions below directly).
 
 Question: {{args}}
 
