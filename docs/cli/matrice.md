@@ -58,7 +58,7 @@ the person's own settings.
 ## Known limits of the CLIs
 
 - **User-only skills**: Claude Code and Codex hide them from the model, and Claude Code refuses them in its Skill tool, so
-  no command chains one; Gemini CLI has no such field; agy 1.5.32 reads it, with an effect not measured yet; both may activate them on their own.
+  no command chains one; Gemini CLI has no such field and may activate them on their own; agy 1.5.32 hides them from the model too.
 - **Codex**: commands are typed `$intent`; `USER.md` is a copy; guardrails need one approval ("Trust"); an agent role has
   no tool list.
 - **Claude Code**: it rewrites `~/.claude.json` while running: close it before an activation that changes MCP.

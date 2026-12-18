@@ -65,8 +65,9 @@ baseline distributes it outside the kit.
   path in the arguments (`TargetFile`, `AbsolutePath`, `FilePath`, `file_path`, `path`…); to be confirmed on a real write.
 - **Integrity check locked by IT** (`managed.toml`, 4.17.0): agy has no documented policy file, so `ai-kit managed-settings`
   writes nothing for it; the lock holds through the kit installation, which reinstalls the hooks at each `ai-kit sync`.
-- **User-only skills**: agy 1.5.32 reads `disable-model-invocation` in a skill's frontmatter (the field is in its binary);
-  whether it then keeps the skill from the model is not measured yet, so a user-only skill may still activate on its own.
+- **User-only skills**: agy 1.5.32 keeps a skill marked `disable-model-invocation: true` out of the skill list it gives the
+  model (observed in a conversation's context on 2026-12-18: `setup-workflow`, `grill-with-docs` and `implement` absent,
+  every other skill listed), so it does not activate on its own; a plain request that fits it went to another skill.
 - **Logs**: `usage` reads `~/.gemini/antigravity-cli/history.jsonl` and, read-only, `conversations/*.db` (skill files read,
   `ai-kit-*` agents invoked); an unreadable conversation is skipped; no error events.
 - **`doctor --live`**: one real call with `agy -p`, which may be billed; a failure is explained (sign-in, quota, API,
