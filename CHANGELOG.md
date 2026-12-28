@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.31.0 (2026-12-28)
+
+An audit asked in plain words has an entry in the kit, and `/spec` and `/build` recall the offer of `/friction` (frictions: 269cda, bc62b8).
+
+- **Audits** (analysis skill 1.1.0): its description names an audit, an assessment and "is it ready"; a review of changes stays with `code-review`. In an audit split into parts, the `ai-kit-*` agent that fits a part goes before the CLI's own research agent. When a change should follow, the skill names the next command (`/intent`, `/build` or `/diagnose`) instead of starting the design. It may write the report the person asked for. Before, no installed skill named an audit, and an agent sent the six parts of two audits to the CLI's own agent.
+- **/spec and /build** offer `/friction` the first time the person corrects the agent or asks again, when the context has a Frictions rule (`frictions = off` stays off). The rule in the kit context alone was missed in a long session. To stay within its budget, /build no longer repeats that a check not run is never reported, which the kit context states, nor suggests the CLI's plan mode, and its goal line is shorter.
+- Not measured on a model.
+- **Tests**: `tests/test_audit_and_friction_reminders.py`.
+
 ## 4.30.0 (2026-12-18)
 
 - **/guide answers from its own rules** (audit item R13): it no longer loads the routing skill, which repeated its map (about 987 tokens per /guide). Its routing rules, unchanged, already name the level, the command and the artifact. The routing skill stays installed for plain requests such as "where do I start". Eval case `guide-routes-to-commands` passed 3 times out of 3 on Claude Code, no skill read.
